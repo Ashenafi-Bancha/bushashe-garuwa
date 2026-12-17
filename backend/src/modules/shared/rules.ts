@@ -34,6 +34,13 @@ export const LIMITS = {
   contentLine: 300,
   /** a paragraph of website text staff edit */
   contentText: 8000,
+  /** a bank or telebirr transaction number, as typed (spaces and dashes are dropped) */
+  transactionRef: 40,
+  /** what staff write when a payment could not be found */
+  paymentNote: 500,
+  /** the name an account is held in */
+  accountName: 120,
+  accountNumber: 30,
 } as const;
 
 /** Guests in one booking, and places at one event */
@@ -59,7 +66,9 @@ export type Problem =
   | 'passwordSame'
   | 'passwordEmail'
   | 'passwordsDiffer'
-  | 'oneLine';
+  | 'oneLine'
+  | 'transactionRef'
+  | 'accountNumber';
 
 /* ── Text ─────────────────────────────────────────────────────────────── */
 
@@ -248,6 +257,49 @@ export function checkWholeNumber(value: string | number, min: number, max: numbe
   return null;
 }
 
+/* ── Paying a deposit ─────────────────────────────────────────────────── */
+
+/**
+ * Part of the price a guest pays when booking a paid event, so places are held
+ * for real visitors. They pay by bank transfer (CBE) or telebirr, then send the
+ * transaction number; staff check it and confirm the booking.
+ */
+export const DEPOSIT_PERCENT = 30;
+/** Hours an unpaid booking keeps its places; then they go back to the event */
+export const PAY_WITHIN_HOURS = 48;
+/** Cancelled at least this many days before the event, the deposit is given back */
+export const REFUND_DAYS_BEFORE = 2;
+/** Highest price per guest staff may write, in birr */
+export const PRICE_MAX = 1_000_000;
+
+/** The deposit for a booking, in whole birr (rounded up) */
+export function depositFor(pricePerGuest: number, guests: number): number {
+  return Math.ceil((pricePerGuest * guests * DEPOSIT_PERCENT) / 100);
+}
+
+/** A transaction number as it is kept: no spaces or dashes, in capitals (FT24351ABC12) */
+export function transactionRef(value: string): string {
+  return clean(value).replace(/[\s-]/g, '').toUpperCase();
+}
+
+/**
+ * The number of a payment: the FT number on a CBE receipt, or the transaction
+ * number telebirr sends by SMS. 6 to 30 letters and digits.
+ */
+export function checkTransactionRef(value: string): Problem | null {
+  if (clean(value) === '') return 'required';
+  if (clean(value).length > LIMITS.transactionRef) return 'tooLong';
+  return /^[A-Z0-9]{6,30}$/.test(transactionRef(value)) ? null : 'transactionRef';
+}
+
+/** A bank account number: 8 to 20 digits (CBE uses 13), spaces allowed */
+export function checkAccountNumber(value: string, required = true): Problem | null {
+  const text = clean(value);
+  if (text === '') return required ? 'required' : null;
+  if (text.length > LIMITS.accountNumber) return 'tooLong';
+  return /^\d{8,20}$/.test(text.replace(/[\s-]/g, '')) ? null : 'accountNumber';
+}
+
 /* ── Passwords ────────────────────────────────────────────────────────── */
 
 /** A new password for the staff area: 10 to 200 characters, not the current one, not the email address */
@@ -299,5 +351,9 @@ export function englishProblem(problem: Problem, limits: { max?: number; min?: n
       return 'The two new passwords are not the same';
     case 'oneLine':
       return 'Please keep this on one line';
+    case 'transactionRef':
+      return 'Please write the transaction number from the receipt or the SMS, for example FT24351ABC12 (letters and digits only)';
+    case 'accountNumber':
+      return 'Please write the account number in digits (8 to 20)';
   }
 }

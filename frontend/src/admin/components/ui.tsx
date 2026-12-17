@@ -86,6 +86,8 @@ export function StatusSelect({
 
 const BOOKING_STATUS_STYLES: Record<BookingStatus, string> = {
   pending: 'bg-[#F6EBD3] text-[#7A5210]',
+  awaiting_payment: 'bg-[#F2EADA] text-[#5C4A2A]',
+  payment_sent: 'bg-[#C9973A] text-[#18201B]',
   confirmed: 'bg-[#E9F0EA] text-[#1B4A2D]',
   attended: 'bg-[#E4ECF4] text-[#2B4A66]',
   cancelled: 'bg-[#EFEDE6] text-[#66706A]',

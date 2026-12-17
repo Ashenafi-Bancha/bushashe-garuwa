@@ -1,9 +1,10 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { z } from 'zod';
 import type { Guards } from '../../http/guards.js';
 import { PaginationQuery, SearchQuery } from '../../http/pagination.js';
 import { sendData } from '../../http/respond.js';
 import { validateBody, validateQuery } from '../../http/validate.js';
+import { CheckPayment, FindBooking, RECEIPT_MAX_BYTES, RECEIPT_TYPES, ReceiptQuery, ReportPayment } from '../payments/payment.schema.js';
 import { parseId } from '../shared/params.js';
 import { BookingStatus, CreateBooking, UpdateBooking, UpdateBookingStatus } from './booking.schema.js';
 import type { BookingService } from './booking.service.js';
@@ -20,6 +21,13 @@ import type { EventService } from './event.service.js';
  * POST   /events/:id/bookings         public: reserve places at an event (answers with its reference)
  * GET    /events/admin/bookings       staff: every booking (?eventId, ?page)
  * PATCH  /events/admin/bookings/:id/status   staff: change a booking's status
+ *
+ * Paying a deposit (paid events):
+ * POST   /events/bookings/find        public: a guest's booking, by its number and their phone
+ * POST   /events/bookings/payment     public: the guest paid; the method and the transaction number
+ * POST   /events/bookings/receipt?key public: the photo or PDF of the receipt; the body is the file
+ * GET    /events/admin/bookings/:id/receipt   staff: that receipt
+ * POST   /events/admin/bookings/:id/payment   staff: the payment is in the account (accept), or not (reject, with a note)
  */
 const BookingListQuery = PaginationQuery.extend({
   eventId: z.coerce.number().int().min(1).optional(),
@@ -40,6 +48,39 @@ export function eventRoutes(service: EventService, bookings: BookingService, gua
     sendData(res, await bookings.setStatus(parseId(req.params.id), req.body.status));
   });
 
+  router.get('/admin/bookings/:id/receipt', ...guards.admin, async (req, res) => {
+    const file = await bookings.receipt(parseId(req.params.id));
+    res.setHeader('Cache-Control', 'private, no-store');
+    // shown in the staff area, never run as a page
+    res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox");
+    res.type(file.mime).send(file.bytes);
+  });
+
+  router.post('/admin/bookings/:id/payment', ...guards.admin, validateBody(CheckPayment), async (req, res) => {
+    sendData(res, await bookings.checkPayment(parseId(req.params.id), req.body));
+  });
+
+  router.post('/bookings/find', ...guards.form, validateBody(FindBooking), async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    sendData(res, await bookings.findForGuest(req.body.reference, req.body.phone));
+  });
+
+  router.post('/bookings/payment', ...guards.form, validateBody(ReportPayment), async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    sendData(res, await bookings.reportPayment(req.body));
+  });
+
+  router.post(
+    '/bookings/receipt',
+    ...guards.form,
+    express.raw({ type: Object.keys(RECEIPT_TYPES), limit: RECEIPT_MAX_BYTES + 1024 }),
+    validateQuery(ReceiptQuery),
+    async (req, res) => {
+      const { key } = res.locals.query as { key: string };
+      sendData(res, await bookings.saveReceipt(key, (req.get('content-type') ?? '').split(';')[0]!.trim().toLowerCase(), req.body), 201);
+    },
+  );
+
   router.put('/admin/bookings/:id', ...guards.admin, validateBody(UpdateBooking), async (req, res) => {
     sendData(res, await bookings.update(parseId(req.params.id), req.body));
   });
@@ -51,11 +92,17 @@ export function eventRoutes(service: EventService, bookings: BookingService, gua
 
   router.post('/:id/bookings', ...guards.form, validateBody(CreateBooking), async (req, res) => {
     const eventId = parseId(req.params.id);
-    const booking = await bookings.book(eventId, req.body);
-    // the reference is what the guest quotes when they call us
+    const result = await bookings.book(eventId, req.body);
+    // the reference is what the guest quotes when they call us; `booking` says what to pay, for a paid event
     sendData(
       res,
-      { id: booking?.id ?? null, reference: booking?.reference ?? null, received: true, placesLeft: await bookings.placesLeftFor(eventId) },
+      {
+        id: result?.booking.id ?? null,
+        reference: result?.booking.reference ?? null,
+        received: true,
+        placesLeft: await bookings.placesLeftFor(eventId),
+        booking: result?.guest ?? null,
+      },
       201,
     );
   });
@@ -63,7 +110,9 @@ export function eventRoutes(service: EventService, bookings: BookingService, gua
   router.get('/', async (_req, res) => {
     // short: the places left change as people book
     res.setHeader('Cache-Control', 'public, max-age=15');
-    sendData(res, { items: await service.published() });
+    // a paid event says what part of its price is paid when booking
+    const [items, percent] = await Promise.all([service.published(), bookings.depositPercent()]);
+    sendData(res, { items: items.map((event) => ({ ...event, depositPercent: event.price !== null ? percent : null })) });
   });
 
   router.get('/admin', ...guards.admin, async (_req, res) => {

@@ -17,6 +17,7 @@ import { healthRoutes } from './modules/health/health.routes.js';
 import { mediaRoutes } from './modules/media/media.routes.js';
 import { visitRoutes } from './modules/visits/visit.routes.js';
 import { statsRoutes } from './modules/stats/stats.routes.js';
+import { settingsRoutes } from './modules/payments/settings.routes.js';
 
 /**
  * Builds the API. Everything it needs is passed in, so tests can use an
@@ -29,6 +30,7 @@ import { statsRoutes } from './modules/stats/stats.routes.js';
  *   /api/v1/events       events, and reserving a place at one
  *   /api/v1/media        photos staff added: the gallery and the pages' opening photos
  *   /api/v1/stats        visitor statistics (no cookies), and their summary for staff
+ *   /api/v1/settings     where guests pay a deposit (staff see it, owners change it)
  *   /api/v1/admin        staff dashboard: session check and counts
  *   everything else      the website itself, when its built files are there (see websiteFolder)
  */
@@ -71,6 +73,7 @@ export function createApp(env: Env, db: Database, options: { mailer?: Mailer } =
   v1.use('/media', mediaRoutes(services.media, guards));
   v1.use('/reviews', reviewRoutes(repositories.reviews, guards));
   v1.use('/stats', statsRoutes(repositories.stats, guards));
+  v1.use('/settings', settingsRoutes(repositories.settings, guards));
   v1.use('/admin', adminRoutes(repositories, services.staff, guards));
 
   app.use('/api/health', healthRoutes(db));

@@ -22,6 +22,7 @@ import ScheduleView, { TodayAgenda } from './ScheduleView';
 import StaffView from './StaffView';
 import VisitsView from './VisitsView';
 import VisitorsView from './VisitorsView';
+import PaymentsView from './PaymentsView';
 
 /** The words at the top of the work area, so staff always know where they are */
 const HEADINGS: Record<SectionId, { title: string; lead: string }> = {
@@ -35,6 +36,7 @@ const HEADINGS: Record<SectionId, { title: string; lead: string }> = {
   hero: { title: 'Page photos', lead: 'The large photograph that opens each page.' },
   content: { title: 'Website text', lead: 'Change the words on the website, in each language.' },
   reviews: { title: 'Guest reviews', lead: 'What guests said, shown on the home page.' },
+  payments: { title: 'Payment accounts', lead: 'Where guests pay the deposit of a paid event: the CBE account and the telebirr number.' },
   visitors: { title: 'Visitors', lead: 'How many people visit the website, what they read and where they come from.' },
   staff: { title: 'Staff', lead: 'Who can sign in to the staff area.' },
   account: { title: 'My account', lead: 'Your name, your password and this app.' },
@@ -63,13 +65,15 @@ function NeedsAttention({ onOpen, refreshKey }: { onOpen: (section: SectionId) =
     Promise.all([
       adminApi.visits(token, 1, { pageSize: 6, status: 'new' }),
       adminApi.bookings(token, 1, '', undefined, 'pending'),
+      adminApi.bookings(token, 1, '', undefined, 'payment_sent'),
       adminApi.messages(token, 1, '', 'new'),
     ])
-      .then(([visits, bookings, messages]) => {
+      .then(([visits, bookings, payments, messages]) => {
         if (!live) return;
         const all: Waiting[] = [
           ...visits.items.map((v) => ({ key: `v${v.id}`, section: 'visits' as const, icon: 'visits' as const, name: v.name, detail: `Visit · ${new Date(`${v.date}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} · ${v.visitors} ${v.visitors === '1' ? 'guest' : 'guests'}`, at: v.createdAt })),
           ...bookings.items.map((b) => ({ key: `b${b.id}`, section: 'bookings' as const, icon: 'bookings' as const, name: b.name, detail: `Booking · ${b.eventName ?? 'Event'} · ${b.guests} ${b.guests === 1 ? 'guest' : 'guests'}`, at: b.createdAt })),
+          ...payments.items.map((b) => ({ key: `p${b.id}`, section: 'bookings' as const, icon: 'wallet' as const, name: b.name, detail: `Payment to check · ${(b.amountDue ?? 0).toLocaleString('en-US')} birr · ${b.reference}`, at: b.paymentSentAt ?? b.createdAt })),
           ...messages.items.map((m) => ({ key: `m${m.id}`, section: 'messages' as const, icon: 'messages' as const, name: m.name, detail: m.message, at: m.createdAt })),
         ];
         setItems(all.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 6));
@@ -203,7 +207,7 @@ export default function Dashboard() {
 
   const badges: Partial<Record<SectionId, number | undefined>> = {
     visits: summary?.visits.new,
-    bookings: summary?.bookings.pending,
+    bookings: summary ? summary.bookings.pending + summary.bookings.paymentsToCheck : undefined,
     messages: summary?.contact.new,
   };
 
@@ -216,6 +220,7 @@ export default function Dashboard() {
         { id: 'visits', label: 'Visit requests', icon: 'visits', badge: badges.visits },
         { id: 'bookings', label: 'Event bookings', icon: 'bookings', badge: badges.bookings },
         { id: 'messages', label: 'Messages', icon: 'messages', badge: badges.messages },
+        { id: 'payments', label: 'Payment accounts', icon: 'wallet' },
       ],
     },
     {
@@ -239,7 +244,7 @@ export default function Dashboard() {
   const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   const name = firstName(user);
 
-  const waiting = summary ? summary.visits.new + summary.bookings.pending + summary.contact.new : undefined;
+  const waiting = summary ? summary.visits.new + summary.bookings.pending + summary.bookings.paymentsToCheck + summary.contact.new : undefined;
   // requests, bookings and messages moved on from "new" since midnight
   const handledToday = summary ? summary.visits.handledToday + summary.bookings.handledToday + summary.contact.handledToday : undefined;
 
@@ -257,6 +262,7 @@ export default function Dashboard() {
   const moreTiles: { id: SectionId; icon: IconName; label: string }[] = [
     { id: 'schedule', icon: 'schedule', label: 'Schedule' },
     { id: 'visitors', icon: 'chart', label: 'Visitors' },
+    { id: 'payments', icon: 'wallet', label: 'Payments' },
     { id: 'events', icon: 'events', label: 'Events' },
     { id: 'gallery', icon: 'gallery', label: 'Gallery' },
     { id: 'hero', icon: 'hero', label: 'Page photos' },
@@ -288,7 +294,7 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
         <StatCard icon="visits" label="Upcoming visits" value={summary?.visits.upcoming ?? '–'} hint={`${summary?.visits.new ?? 0} not handled`} onClick={() => setSection('visits')} />
-        <StatCard icon="guests" label="Guests booked" value={summary?.bookings.guestsUpcoming ?? '–'} hint={`${summary?.bookings.pending ?? 0} to call back`} onClick={() => setSection('bookings')} />
+        <StatCard icon="guests" label="Guests booked" value={summary?.bookings.guestsUpcoming ?? '–'} hint={summary?.bookings.paymentsToCheck ? `${summary.bookings.paymentsToCheck} ${summary.bookings.paymentsToCheck === 1 ? 'payment' : 'payments'} to check` : `${summary?.bookings.pending ?? 0} to call back`} onClick={() => setSection('bookings')} />
         <StatCard icon="messages" label="New messages" value={summary?.contact.new ?? '–'} hint={`${summary?.contact.last7Days ?? 0} this week`} onClick={() => setSection('messages')} />
         <StatCard icon="checkCircle" label="Handled today" value={handledToday ?? '–'} hint={handledToday ? 'Well done' : 'Nothing yet'} />
       </div>
@@ -369,7 +375,7 @@ export default function Dashboard() {
 
             {shown === 'schedule' && <ScheduleView />}
             {shown === 'visits' && <VisitsView newCount={summary?.visits.new} />}
-            {shown === 'bookings' && <BookingsView pendingCount={summary?.bookings.pending} />}
+            {shown === 'bookings' && <BookingsView pendingCount={summary?.bookings.pending} toCheckCount={summary?.bookings.paymentsToCheck} />}
             {shown === 'messages' && <MessagesView newCount={summary?.contact.new} />}
             {shown === 'events' && <EventsView />}
             {shown === 'gallery' && <GalleryView />}
@@ -377,6 +383,7 @@ export default function Dashboard() {
             {shown === 'content' && <ContentView />}
             {shown === 'reviews' && <ReviewsView />}
             {shown === 'visitors' && <VisitorsView />}
+            {shown === 'payments' && <PaymentsView />}
             {shown === 'staff' && <StaffView />}
             {shown === 'account' && <AccountView app={app} />}
           </div>

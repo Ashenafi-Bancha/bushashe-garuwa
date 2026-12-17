@@ -94,6 +94,12 @@ export default function EventAd({ event, onBook }: { event: SiteEvent; onBook?: 
             <svg viewBox="0 0 24 24" className="w-4 h-4 text-white" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z" /><circle cx="12" cy="9" r="2.5" /></svg>
             {wol(ad.where)}
           </li>
+          {event.price ? (
+            <li className="flex items-center gap-2 text-[#F0CC7A]">
+              <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z" /><circle cx="7.5" cy="7.5" r="1.5" /></svg>
+              {fmt(ad.price, { price: event.price.toLocaleString('en-US') })}
+            </li>
+          ) : null}
         </ul>
 
         {/* the countdown to the start */}

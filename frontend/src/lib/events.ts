@@ -25,6 +25,10 @@ export type SiteEvent = {
   capacity: number | null;
   /** places still free, null when there is no limit */
   placesLeft: number | null;
+  /** birr per guest; null for a free event. A paid event asks for a deposit when booking */
+  price?: number | null;
+  /** the part of the price paid when booking (30), or null when no deposit is asked */
+  depositPercent?: number | null;
   translations: Partial<Record<Lang, { name?: string; desc?: string }>>;
 };
 
@@ -91,18 +95,41 @@ export type BookingInput = {
   website?: string;
 };
 
-export type BookingResult = { id: number | null; reference: string | null; received: true; placesLeft: number | null };
+export type BookingStatus = 'pending' | 'awaiting_payment' | 'payment_sent' | 'confirmed' | 'attended' | 'cancelled';
+export type PaymentMethod = 'cbe' | 'telebirr';
+export type PaymentAccounts = {
+  cbe: { name: string; number: string } | null;
+  telebirr: { name: string; number: string } | null;
+};
 
-/** Reserve places at an event */
-export async function bookEvent(eventId: number, input: BookingInput): Promise<BookingResult | null> {
-  if (!apiEnabled) return null;
+/** What a guest sees of their own booking (backend GuestBooking) */
+export type GuestBooking = {
+  reference: string;
+  status: BookingStatus;
+  name: string;
+  guests: number;
+  event: { id: number; date: string; time: string | null; translations: SiteEvent['translations'] } | null;
+  /** null for a free event */
+  payment: {
+    amount: number;
+    percent: number;
+    pricePerGuest: number | null;
+    payBy: string | null;
+    method: PaymentMethod | null;
+    transactionRef: string | null;
+    sentAt: string | null;
+    note: string | null;
+    refundDaysBefore: number;
+    accounts: PaymentAccounts | null;
+  } | null;
+};
+
+export type BookingResult = { id: number | null; reference: string | null; received: true; placesLeft: number | null; booking: GuestBooking | null };
+
+async function send<T>(path: string, init: RequestInit): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${API_BASE}/v1/events/${eventId}/bookings`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(input),
-    });
+    res = await fetch(`${API_BASE}${path}`, init);
   } catch {
     throw new ApiError(0, 'network_error', 'Could not reach the server');
   }
@@ -111,5 +138,33 @@ export async function bookEvent(eventId: number, input: BookingInput): Promise<B
     const error = json?.error ?? {};
     throw new ApiError(res.status, error.code ?? 'unknown', error.message ?? res.statusText, error.details ?? []);
   }
-  return json?.data ?? null;
+  return json?.data as T;
+}
+
+const postJson = <T>(path: string, body: unknown) =>
+  send<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+/** Reserve places at an event */
+export async function bookEvent(eventId: number, input: BookingInput): Promise<BookingResult | null> {
+  if (!apiEnabled) return null;
+  return (await postJson<BookingResult>(`/v1/events/${eventId}/bookings`, input)) ?? null;
+}
+
+/** A guest's own booking, by its number and the phone it was made with (in the body, never in the address) */
+export function findBooking(reference: string, phone: string) {
+  return postJson<GuestBooking>('/v1/events/bookings/find', { reference, phone });
+}
+
+/** The guest paid the deposit; with a receipt to follow, the answer carries the key to send it with */
+export function reportPayment(input: { reference: string; phone: string; method: PaymentMethod; transactionRef: string; withReceipt: boolean }) {
+  return postJson<{ guest: GuestBooking; receiptKey: string | null }>('/v1/events/bookings/payment', input);
+}
+
+/** The photo or PDF of the receipt; the body is the file itself */
+export function sendReceipt(key: string, file: Blob) {
+  return send<{ received: true }>(`/v1/events/bookings/receipt?key=${encodeURIComponent(key)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': file.type },
+    body: file,
+  });
 }

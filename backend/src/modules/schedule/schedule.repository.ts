@@ -1,4 +1,5 @@
 import type { Queryable } from '../../db/database.js';
+import { holdsPlaces } from '../../db/sql.js';
 import type { RequestStatus } from '../shared/schemas.js';
 
 /** A visit expected on a day */
@@ -52,7 +53,7 @@ export function scheduleRepository(db: Queryable) {
         ),
         db.query<{ id: number; event_id: number; reference: string; name: string; phone: string; guests: number; status: string }>(
           `SELECT b.id, b.event_id, b.reference, b.name, b.phone, b.guests, b.status FROM event_bookings b JOIN events e ON e.id = b.event_id
-           WHERE e.event_date BETWEEN $1 AND $2 AND b.status != 'cancelled' ORDER BY b.created_at`,
+           WHERE e.event_date BETWEEN $1 AND $2 AND ${holdsPlaces('b')} ORDER BY b.created_at`,
           [from, to],
         ),
       ]);

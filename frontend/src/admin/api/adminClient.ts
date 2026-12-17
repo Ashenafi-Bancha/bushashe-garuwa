@@ -18,7 +18,7 @@ import type {
   StaffRole,
   StaffUser,
   Summary,
-  VisitRequest, StatsSummary } from './types';
+  VisitRequest, StatsSummary, PaymentAccounts } from './types';
 
 /** Fired when the API answers that the session is no longer valid, so the staff area returns to the sign-in screen */
 export const SESSION_ENDED_EVENT = 'bg-admin-session-ended';
@@ -137,6 +137,28 @@ export const adminApi = {
 
   setBookingStatus: (token: string, id: number, status: BookingStatus) =>
     request<Booking>(token, `/v1/events/admin/bookings/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
+
+  /** Staff checked the account: the deposit is there, or not (with words for the guest) */
+  checkPayment: (token: string, id: number, check: { decision: 'accept' } | { decision: 'reject'; note: string }) =>
+    request<Booking>(token, `/v1/events/admin/bookings/${id}/payment`, { method: 'POST', body: JSON.stringify(check) }),
+
+  /** The receipt a guest sent, as a file to show (it needs the session, so it cannot be a plain link) */
+  async receipt(token: string, id: number): Promise<Blob> {
+    let res: Response;
+    try {
+      res = await fetch(`${API_BASE}/v1/events/admin/bookings/${id}/receipt`, { headers: { Authorization: `Bearer ${token}` } });
+    } catch {
+      throw new ApiError(0, 'network_error', 'Could not reach the API');
+    }
+    if (!res.ok) throw new ApiError(res.status, 'receipt', res.status === 404 ? 'No receipt was sent for this booking' : 'Could not open the receipt');
+    return res.blob();
+  },
+
+  // ── Where guests pay a deposit (owners change it) ──
+  paymentAccounts: (token: string) => request<PaymentAccounts>(token, '/v1/settings/admin/payment'),
+
+  savePaymentAccounts: (token: string, input: { cbe: { name: string; number: string }; telebirr: { name: string; number: string } }) =>
+    request<PaymentAccounts>(token, '/v1/settings/admin/payment', { method: 'PUT', body: JSON.stringify(input) }),
 
   // ── Photos ──
   media: (token: string) => request<{ items: MediaImage[] }>(token, '/v1/media/admin'),

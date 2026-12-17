@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { GUESTS_MAX, LIMITS, checkEmail, checkName, checkPhone, checkText, checkWholeNumber, isRealDate } from '../../lib/rules';
 import { adminApi } from '../api/adminClient';
 import { BOOKING_STATUS_LABELS, type Booking, type BookingStatus } from '../api/types';
@@ -25,8 +25,115 @@ import {
 type Draft = { id: number; name: string; phone: string; email: string; guests: string; message: string };
 type StatusFilter = BookingStatus | 'all';
 
+const birr = (amount: number) => `${amount.toLocaleString('en-US')} birr`;
+const moment = (iso: string) =>
+  new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Africa/Addis_Ababa' });
+
+/** What a member of staff might write when the money is not in the account; they can change it */
+const NOT_FOUND_NOTE = 'No payment with this transaction number reached our account. Please check the number on your receipt or SMS and send it again.';
+
+/** The receipt a guest sent: a photo shown in place, a PDF opened in a new tab */
+function Receipt({ bookingId }: { bookingId: number }) {
+  const { token } = useAdminSession();
+  const [file, setFile] = useState<{ url: string; mime: string } | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let url = '';
+    adminApi
+      .receipt(token, bookingId)
+      .then((blob) => {
+        url = URL.createObjectURL(blob);
+        setFile({ url, mime: blob.type });
+      })
+      .catch((err) => setError(err instanceof Error ? err.message : 'Could not open the receipt'));
+    return () => {
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [token, bookingId]);
+  if (error) return <Notice kind="error">{error}</Notice>;
+  if (!file) return <span className="admin-shimmer block h-40 rounded-xl" />;
+  return file.mime === 'application/pdf' ? (
+    <a href={file.url} target="_blank" rel="noreferrer" className="inline-flex admin-btn-quiet">Open the PDF receipt</a>
+  ) : (
+    <a href={file.url} target="_blank" rel="noreferrer" title="Open it full size">
+      <img src={file.url} alt="The receipt the guest sent" className="max-h-[420px] w-auto rounded-xl border border-[var(--a-border)]" />
+    </a>
+  );
+}
+
+/** The deposit of a paid event: what was asked, what the guest sent, and the check */
+function DepositPanel({
+  booking,
+  busy,
+  onCheck,
+}: {
+  booking: Booking;
+  busy: boolean;
+  onCheck: (check: { decision: 'accept' } | { decision: 'reject'; note: string }) => void;
+}) {
+  const [showReceipt, setShowReceipt] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  if (booking.amountDue === null) return null;
+  const toCheck = booking.status === 'payment_sent';
+  return (
+    <div className={`mt-3 rounded-xl px-3.5 py-3 ${toCheck ? 'bg-[#F6EBD3] ring-1 ring-[#C9973A]/50' : 'bg-[var(--a-bg)]'}`}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div className="text-[11px] font-bold text-[#7A5210] uppercase tracking-wider">Deposit</div>
+        <div className="font-bold text-[15px] text-[var(--a-ink)]">{birr(booking.amountDue)}</div>
+      </div>
+      {booking.status === 'awaiting_payment' && booking.payBy && (
+        <p className="text-[13px] text-[var(--a-muted)] mt-1">Not paid yet. The places are held until {moment(booking.payBy)}, then they go back to the event.</p>
+      )}
+      {booking.paymentNote && <p className="text-[13px] text-[var(--a-ink)] mt-1.5 italic">“{booking.paymentNote}”</p>}
+
+      {toCheck && (
+        <div className="mt-2 space-y-3">
+          <div className="text-[14px] text-[var(--a-ink)]">
+            Paid with <strong>{booking.paymentMethod === 'cbe' ? 'CBE' : 'telebirr'}</strong>
+            {booking.paymentSentAt && <span className="text-[var(--a-muted)]"> · sent {moment(booking.paymentSentAt)}</span>}
+          </div>
+          <div className="font-mono text-[16px] font-bold tracking-wide text-[var(--a-ink)] select-all">{booking.paymentRef}</div>
+          <p className="text-[13px] text-[var(--a-muted)]">
+            Look for {birr(booking.amountDue)} with this transaction number in the {booking.paymentMethod === 'cbe' ? 'CBE account statement' : 'telebirr account'}, then answer below. The guest is emailed either way.
+          </p>
+          {booking.hasReceipt &&
+            (showReceipt ? (
+              <Receipt bookingId={booking.id} />
+            ) : (
+              <button type="button" onClick={() => setShowReceipt(true)} className="inline-flex admin-btn-quiet">
+                Show the receipt
+              </button>
+            ))}
+          {note === null ? (
+            <div className="flex flex-wrap gap-2">
+              <button type="button" disabled={busy} onClick={() => onCheck({ decision: 'accept' })} className="inline-flex admin-btn">
+                Payment received, confirm
+              </button>
+              <button type="button" disabled={busy} onClick={() => setNote(NOT_FOUND_NOTE)} className="inline-flex admin-btn-quiet">
+                Not found
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <label className="block text-xs font-semibold text-[var(--a-muted)] tracking-wider uppercase">What the guest will read</label>
+              <textarea rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} className="admin-field resize-y" />
+              <p className="text-[12px] text-[var(--a-faint)]">The guest gets 48 more hours to pay and send the number again.</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" disabled={busy || note.trim() === ''} onClick={() => onCheck({ decision: 'reject', note })} className="inline-flex admin-btn">
+                  Send to the guest
+                </button>
+                <button type="button" onClick={() => setNote(null)} className="inline-flex admin-btn-quiet">Cancel</button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Places reserved at events, newest first. */
-export default function BookingsView({ pendingCount }: { pendingCount?: number }) {
+export default function BookingsView({ pendingCount, toCheckCount }: { pendingCount?: number; toCheckCount?: number }) {
   const { token } = useAdminSession();
   const [status, setStatus] = useState<StatusFilter>('all');
   const [search, setSearch] = useState('');
@@ -72,12 +179,14 @@ export default function BookingsView({ pendingCount }: { pendingCount?: number }
           setPage(1);
           setSearch(value);
         }}
-        placeholder="Search by booking number (BG-…), name or phone"
+        placeholder="Search by booking number (BG-…), name, phone or transaction number"
       />
       <FilterChips<StatusFilter>
         options={[
           { value: 'all', label: 'All' },
+          { value: 'payment_sent', label: BOOKING_STATUS_LABELS.payment_sent, count: toCheckCount },
           { value: 'pending', label: BOOKING_STATUS_LABELS.pending, count: pendingCount },
+          { value: 'awaiting_payment', label: BOOKING_STATUS_LABELS.awaiting_payment },
           { value: 'confirmed', label: BOOKING_STATUS_LABELS.confirmed },
           { value: 'attended', label: BOOKING_STATUS_LABELS.attended },
           { value: 'cancelled', label: BOOKING_STATUS_LABELS.cancelled },
@@ -97,7 +206,7 @@ export default function BookingsView({ pendingCount }: { pendingCount?: number }
         <>
           <ul className="grid grid-cols-1 xl:grid-cols-2 gap-3 items-start">
             {data.items.map((booking) => (
-              <li key={booking.id} className={`admin-card !p-4 sm:!p-5 ${booking.status === 'pending' ? 'admin-card-new' : ''}`}>
+              <li key={booking.id} className={`admin-card !p-4 sm:!p-5 ${booking.status === 'pending' || booking.status === 'payment_sent' ? 'admin-card-new' : ''}`}>
                 <div className="flex items-start gap-3">
                   <Avatar name={booking.name} />
                   <div className="min-w-0 flex-1">
@@ -121,6 +230,14 @@ export default function BookingsView({ pendingCount }: { pendingCount?: number }
                   </Fact>
                   {booking.email && <Fact icon="mail">{booking.email}</Fact>}
                 </div>
+
+                <DepositPanel
+                  booking={booking}
+                  busy={busyId === booking.id}
+                  onCheck={(check) =>
+                    void act(booking.id, () => adminApi.checkPayment(token, booking.id, check), check.decision === 'accept' ? 'Could not confirm the booking' : 'Could not send the answer')
+                  }
+                />
 
                 {booking.message && <p className="mt-3 border-l-2 border-[var(--a-border)] pl-3 text-[14px] text-[#3C4740] leading-relaxed whitespace-pre-line">{booking.message}</p>}
                 <div className="text-[11px] text-[var(--a-faint)] mt-2.5">Booked {timeAgo(booking.createdAt)}</div>

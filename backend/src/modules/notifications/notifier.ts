@@ -3,6 +3,8 @@ import { logger } from '../../lib/logger.js';
 import type { ContactMessage } from '../contact/contact.schema.js';
 import type { Booking } from '../events/booking.schema.js';
 import type { EventRecord } from '../events/event.schema.js';
+import type { PaymentAccounts } from '../payments/payment.schema.js';
+import { DEPOSIT_PERCENT, REFUND_DAYS_BEFORE } from '../shared/rules.js';
 import type { VisitRequest } from '../visits/visit.schema.js';
 import type { Email, Mailer } from './mailer.js';
 import {
@@ -11,9 +13,11 @@ import {
   bookingReceived,
   contactReceived,
   langOf,
+  paymentNotFound,
   staffNewBooking,
   staffNewMessage,
   staffNewVisit,
+  staffPaymentSent,
   visitReceived,
 } from './templates/messages.js';
 
@@ -51,10 +55,19 @@ export function notifier(mailer: Mailer, env: Env) {
     };
   };
 
+  /** The deposit still to pay, with where to send it */
+  const depositOf = (booking: Booking, accounts: PaymentAccounts | null) =>
+    booking.amountDue !== null && accounts
+      ? { amount: booking.amountDue, percent: DEPOSIT_PERCENT, payBy: booking.payBy, accounts, refundDaysBefore: REFUND_DAYS_BEFORE }
+      : null;
+
   return {
-    /** A guest reserved places: they get their booking number, staff get the details */
-    bookingReceived(booking: Booking, event: EventRecord, placesLeft: number | null) {
-      const facts = bookingFacts(booking, event);
+    /**
+     * A guest reserved places: they get their booking number (and, for a paid
+     * event, what to pay, where and by when), staff get the details
+     */
+    bookingReceived(booking: Booking, event: EventRecord, placesLeft: number | null, accounts: PaymentAccounts | null = null) {
+      const facts = { ...bookingFacts(booking, event), deposit: depositOf(booking, accounts) };
       if (booking.email) deliver({ ...bookingReceived(facts, env.SITE_URL), to: booking.email, kind: 'booking-received' });
       toStaff({
         ...staffNewBooking({ ...facts, lang: 'en', eventName: event.translations.en.name, email: booking.email, message: booking.message, placesLeft }, env.SITE_URL),
@@ -62,10 +75,37 @@ export function notifier(mailer: Mailer, env: Env) {
       });
     },
 
-    /** Staff confirmed a booking: the guest hears it, with directions */
-    bookingConfirmed(booking: Booking, event: EventRecord) {
+    /** Staff confirmed a booking: the guest hears it, with directions (and the deposit they paid) */
+    bookingConfirmed(booking: Booking, event: EventRecord, pricePerGuest: number | null = null) {
       if (!booking.email) return;
-      deliver({ ...bookingConfirmed(bookingFacts(booking, event), env.SITE_URL), to: booking.email, kind: 'booking-confirmed' });
+      const paid = booking.amountDue !== null ? { pricePerGuest, amount: booking.amountDue } : null;
+      deliver({ ...bookingConfirmed({ ...bookingFacts(booking, event), paid }, env.SITE_URL), to: booking.email, kind: 'booking-confirmed' });
+    },
+
+    /** The guest says they paid: staff are asked to check the account */
+    paymentSent(booking: Booking, event: EventRecord) {
+      toStaff({
+        ...staffPaymentSent(
+          {
+            ...bookingFacts(booking, event),
+            lang: 'en',
+            eventName: event.translations.en.name,
+            email: booking.email,
+            amount: booking.amountDue ?? 0,
+            method: booking.paymentMethod,
+            transactionRef: booking.paymentRef,
+          },
+          env.SITE_URL,
+        ),
+        kind: 'staff-payment-sent',
+      });
+    },
+
+    /** Staff did not find the payment: the guest is told what they found, and until when the places are held */
+    paymentNotFound(booking: Booking, event: EventRecord, accounts: PaymentAccounts) {
+      if (!booking.email) return;
+      const facts = { ...bookingFacts(booking, event), deposit: depositOf(booking, accounts), note: booking.paymentNote ?? '' };
+      deliver({ ...paymentNotFound(facts, env.SITE_URL), to: booking.email, kind: 'payment-not-found' });
     },
 
     visitReceived(visit: VisitRequest) {

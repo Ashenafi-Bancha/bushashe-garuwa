@@ -122,6 +122,7 @@ export default function EventsView() {
                       {formatDate(event.date)}
                       {event.time ? ` · ${event.time}` : ''}
                       {event.partner ? ` · with ${event.partner}` : ''}
+                      {event.price ? ` · ${event.price.toLocaleString('en-US')} birr a guest` : ''}
                     </div>
                     {event.bookable && (
                       <div className="text-[13px] text-[var(--a-ink)] mt-1">

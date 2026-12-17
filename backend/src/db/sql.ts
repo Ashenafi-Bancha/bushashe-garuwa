@@ -17,3 +17,13 @@ export const todayInEthiopia = () => new Intl.DateTimeFormat('en-CA', { timeZone
 
 /** PostgreSQL's error for a value that must be unique and is already taken */
 export const isUniqueViolation = (error: unknown) => (error as { code?: string } | null)?.code === '23505';
+
+/**
+ * A booking that still holds its places, as SQL: not cancelled, and not one
+ * waiting for a deposit whose time to pay has run out. `alias` is the table's
+ * name in the query ("b"), when it has one.
+ */
+export const holdsPlaces = (alias = '') => {
+  const a = alias ? `${alias}.` : '';
+  return `(${a}status != 'cancelled' AND NOT (${a}status = 'awaiting_payment' AND ${a}pay_by IS NOT NULL AND ${a}pay_by < now()))`;
+};

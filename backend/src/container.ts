@@ -11,6 +11,7 @@ import { bookingRepository } from './modules/events/booking.repository.js';
 import { bookingService } from './modules/events/booking.service.js';
 import { eventRepository } from './modules/events/event.repository.js';
 import { eventService } from './modules/events/event.service.js';
+import { settingsRepository } from './modules/payments/settings.repository.js';
 import { mediaRepository } from './modules/media/media.repository.js';
 import { mediaService } from './modules/media/media.service.js';
 import { visitRepository } from './modules/visits/visit.repository.js';
@@ -44,6 +45,7 @@ export function createContainer(env: Env, db: Database, options: { mailer?: Mail
     reviews: reviewRepository(db),
     schedule: scheduleRepository(db),
     stats: statsRepository(db),
+    settings: settingsRepository(db),
   };
 
   const services = {
@@ -51,7 +53,7 @@ export function createContainer(env: Env, db: Database, options: { mailer?: Mail
     visits: visitService(repositories.visits, notify),
     content: contentService(repositories.content),
     events: eventService(repositories.events, repositories.bookings),
-    bookings: bookingService(repositories.bookings, repositories.events, notify),
+    bookings: bookingService(repositories.bookings, repositories.events, repositories.settings, notify),
     media: mediaService(repositories.media),
     staff: staffService(repositories.staff),
   };

@@ -209,4 +209,42 @@ export const migrations: { id: number; name: string; sql: string }[] = [
       CREATE INDEX page_views_by_day ON page_views (day);
     `,
   },
+  {
+    id: 8,
+    name: 'a deposit for paid events: the price per guest, the payment a guest reports, the receipt, and where to pay',
+    sql: `
+      -- birr per guest; none for a free event
+      ALTER TABLE events ADD COLUMN price INTEGER CHECK (price IS NULL OR price > 0);
+
+      -- a booking of a paid event waits for its deposit: awaiting_payment -> payment_sent -> confirmed
+      -- the deposit asked for, in birr, and until when the places are held without it
+      ALTER TABLE event_bookings ADD COLUMN amount_due INTEGER;
+      ALTER TABLE event_bookings ADD COLUMN pay_by TIMESTAMPTZ;
+      -- what the guest reported: 'cbe' or 'telebirr', and the transaction number (FT..., or telebirr's)
+      ALTER TABLE event_bookings ADD COLUMN payment_method TEXT;
+      ALTER TABLE event_bookings ADD COLUMN payment_ref TEXT;
+      ALTER TABLE event_bookings ADD COLUMN payment_sent_at TIMESTAMPTZ;
+      -- staff's words when a payment was not found, or why a booking was released
+      ALTER TABLE event_bookings ADD COLUMN payment_note TEXT;
+      -- lets the receipt photo follow the payment details, without the phone number in the address
+      ALTER TABLE event_bookings ADD COLUMN receipt_token TEXT;
+      -- one transaction pays for one booking only
+      CREATE UNIQUE INDEX event_bookings_payment_ref ON event_bookings (payment_ref) WHERE payment_ref IS NOT NULL;
+
+      -- the photo or PDF of the receipt a guest sent
+      CREATE TABLE booking_receipts (
+        booking_id  INTEGER     PRIMARY KEY REFERENCES event_bookings (id) ON DELETE CASCADE,
+        mime        TEXT        NOT NULL,
+        bytes       BYTEA       NOT NULL,
+        created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+      );
+
+      -- settings staff change in the staff area; 'payment': the CBE account and the telebirr number
+      CREATE TABLE settings (
+        key         TEXT        PRIMARY KEY,
+        value       JSONB       NOT NULL,
+        updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+      );
+    `,
+  },
 ];

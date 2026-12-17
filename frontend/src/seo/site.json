@@ -29,7 +29,7 @@
   "closes": "18:00",
   "sameAs": ["https://www.facebook.com/bushaashe.garuwa", "https://t.me/bushaashegaruwafrist"],
   "keywords": "Bushaashe Garuwa, Bushashe Garuwa, ቡሻሼ ጋሯ, Wolaita, Wolayta, Wolaytta, Wolaita culture, Wolaita tradition, Wolaita heritage, Wolaita tourism, Wolaita Sodo, Damot Sore, Gununo, Gifaataa, Ethiopia cultural tourism, Ethiopian heritage site, traditional Wolaita house, Wolaita food, VIP rooms, meeting hall, family resort Ethiopia, lodge Wolaita",
-  "noindex": ["/admin", "/preview"],
+  "noindex": ["/admin", "/preview", "/booking"],
   "pages": [
     {
       "path": "/",

@@ -82,6 +82,10 @@ const page: DeepPartial<Dictionary> = {
       passwordsDiffer: "",
       // EN: Please keep this on one line.
       oneLine: "",
+      // EN: Please write the transaction number from the receipt or the SMS, for example FT24351ABC12.
+      transactionRef: "",
+      // EN: Please write the account number in digits.
+      accountNumber: "",
       // EN: Please check the fields marked in red.
       fixFields: "",
     },

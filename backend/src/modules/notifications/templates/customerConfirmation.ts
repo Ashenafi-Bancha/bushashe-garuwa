@@ -1,6 +1,6 @@
 import { BRAND } from './brand.js';
 import { button, buttons, escape, eyebrow, fontFor, frame, heading, noteBox, paragraph, plainText, referenceBlock, subheading, summaryCard } from './layout.js';
-import { type BookingFacts, EXPERIENCES, formatDate, type Lang, type MessageFacts, type Rendered, type VisitFacts } from './shared.js';
+import { type BookingFacts, type DepositFacts, EXPERIENCES, birr, formatDate, formatMoment, type Lang, localPhone, type MessageFacts, type Rendered, type VisitFacts } from './shared.js';
 
 /**
  * The emails a guest receives, in the language they used on the website: a warm
@@ -123,12 +123,74 @@ export function customerConfirmation(e: CustomerEmail): Rendered {
 
 const within = (lang: Lang) => BRAND.replyWithin[lang];
 
-/** A guest reserved places at an event */
+/** Where to pay and by when, as rows of the summary card */
+function payRows(d: DepositFacts, reference: string, lang: Lang): [string, string][] {
+  const am = lang === 'am';
+  const rows: [string, string][] = [[am ? 'የሚከፈለው' : 'Amount to pay', `<strong>${escape(birr(d.amount, lang))}</strong>`]];
+  if (d.accounts.cbe) {
+    rows.push([am ? 'የኢትዮጵያ ንግድ ባንክ' : 'Commercial Bank of Ethiopia', `<strong>${escape(d.accounts.cbe.number)}</strong><br />${escape(d.accounts.cbe.name)}`]);
+  }
+  if (d.accounts.telebirr) {
+    rows.push(['telebirr', `<strong>${escape(localPhone(d.accounts.telebirr.number))}</strong><br />${escape(d.accounts.telebirr.name)}`]);
+  }
+  rows.push([am ? 'የክፍያ ምክንያት' : 'Reason for the payment', `<strong>${escape(reference)}</strong>`]);
+  if (d.payBy) rows.push([am ? 'እስከ' : 'Pay by', escape(formatMoment(d.payBy, lang))]);
+  return rows;
+}
+
+const payLink = (siteUrl: string, reference: string) => `${siteUrl.replace(/\/$/, '')}/booking?ref=${encodeURIComponent(reference)}`;
+
+const refundLine = (d: DepositFacts, lang: Lang) =>
+  lang === 'am'
+    ? `ከዝግጅቱ ቢያንስ ${d.refundDaysBefore} ቀን በፊት ከሰረዙ ቅድመ ክፍያው ይመለስልዎታል።`
+    : `Cancel at least ${d.refundDaysBefore} days before the event and we give the deposit back.`;
+
+/** A guest reserved places at an event; a paid event also tells them what to pay, where and by when */
 export function bookingReceived(b: BookingFacts, siteUrl: string): Rendered {
   const date = formatDate(b.eventDate, b.lang);
   const am = b.lang === 'am';
   const labels = am ? ['ዝግጅት', 'ቀን', 'ሰዓት', 'እንግዶች', 'በጋራ ከ', 'ስልክ'] : ['Event', 'Date', 'Time', 'Guests', 'Together with', 'Phone'];
   const values = [b.eventName, date, b.eventTime ?? '', String(b.guests), b.partner ?? '', b.phone];
+  const details = labels.map((label, i) => [label, escape(values[i])] as [string, string]);
+  const d = b.deposit;
+
+  if (d) {
+    const deadline = d.payBy ? formatMoment(d.payBy, b.lang) : '';
+    const rows = payRows(d, b.reference, b.lang);
+    return customerConfirmation({
+      lang: b.lang,
+      siteUrl,
+      name: b.name,
+      subject: am ? `ቦታዎ ተይዟል፤ ቅድመ ክፍያ ይጠበቃል · ${b.reference}` : `Your places are held: one step left · ${b.reference}`,
+      preheader: am
+        ? `ማስያዣዎን ለማረጋገጥ ${birr(d.amount, 'am')} ቅድመ ክፍያ ይክፈሉ። የማስያዣ ቁጥር ${b.reference}`
+        : `Pay the deposit of ${birr(d.amount, 'en')} to confirm your booking. Booking number ${b.reference}.`,
+      badge: am ? 'ቅድመ ክፍያ' : 'Deposit to pay',
+      headline: am ? 'ቦታዎ ተይዞልዎታል' : 'Your places are held for you',
+      intro: am
+        ? `ለ<strong>${escape(b.eventName)}</strong> ያስያዙትን ቦታ ለማረጋገጥ እባክዎ ${deadline ? `እስከ <strong>${escape(deadline)}</strong> ድረስ ` : ''}<strong>${escape(birr(d.amount, 'am'))}</strong> ቅድመ ክፍያ (ከዋጋው ${d.percent} በመቶ) ይክፈሉ። እስከዚያ ካልተከፈለ ቦታዎቹ ለሌሎች እንግዶች ይለቀቃሉ።`
+        : `To confirm your booking for <strong>${escape(b.eventName)}</strong>, please pay a deposit of <strong>${escape(birr(d.amount, 'en'))}</strong> (${d.percent}% of the price)${deadline ? ` by <strong>${escape(deadline)}</strong>` : ''}. If it is not paid by then, the places go back to other guests.`,
+      reference: {
+        label: am ? 'የማስያዣ ቁጥርዎ' : 'Your booking number',
+        code: b.reference,
+        note: am ? 'ሲከፍሉ ይህን ቁጥር የክፍያ ምክንያት አድርገው ይጻፉ።' : 'Write this number as the reason for the payment.',
+      },
+      summaryTitle: am ? 'የት እንደሚከፍሉ' : 'Where to pay',
+      summary: [...rows, ...details],
+      next: am
+        ? `ከከፈሉ በኋላ ከታች ያለውን «የክፍያ ማረጋገጫ ይላኩ» ይክፈቱና የግብይት ቁጥሩን (በንግድ ባንክ ደረሰኝ ላይ ያለውን FT ቁጥር ወይም በቴሌብር መልእክት የመጣውን ቁጥር) ይጻፉ። አረጋግጠን የማረጋገጫ ኢሜይል እንልክልዎታለን። ${refundLine(d, 'am')}`
+        : `After paying, open "Send payment details" below and write the transaction number (the FT number on the CBE receipt, or the number in the telebirr SMS). We will check it and email you the confirmation. ${refundLine(d, 'en')}`,
+      extra: { href: payLink(siteUrl, b.reference), label: am ? 'የክፍያ ማረጋገጫ ይላኩ' : 'Send payment details', first: true },
+      textLines: [
+        `${am ? 'የማስያዣ ቁጥርዎ' : 'Your booking number'}: ${b.reference}`,
+        ...rows.map(([label, value]) => `${label}: ${value.replace(/<br \/>/g, ', ').replace(/<[^>]+>/g, '')}`),
+        ...labels.map((label, i) => values[i] && `${label}: ${values[i]}`),
+        '',
+        `${am ? 'የክፍያ ማረጋገጫ ይላኩ' : 'Send payment details'}: ${payLink(siteUrl, b.reference)}`,
+      ],
+    });
+  }
+
   return customerConfirmation({
     lang: b.lang,
     siteUrl,
@@ -148,7 +210,7 @@ export function bookingReceived(b: BookingFacts, siteUrl: string): Rendered {
       note: am ? 'ሲደውሉ ወይም ሲመጡ ይህን ቁጥር ይንገሩን።' : 'Tell us this number when you call or when you arrive.',
     },
     summaryTitle: am ? 'የማስያዣዎ ዝርዝር' : 'Your booking',
-    summary: labels.map((label, i) => [label, escape(values[i])] as [string, string]),
+    summary: details,
     next: am
       ? `ቡድናችን ቦታዎን ለማረጋገጥ ${within(b.lang)} በ<strong>${escape(b.phone)}</strong> ይደውልልዎታል።`
       : `Our team will call you on <strong>${escape(b.phone)}</strong> ${within(b.lang)} to confirm your places.`,
@@ -160,12 +222,25 @@ export function bookingReceived(b: BookingFacts, siteUrl: string): Rendered {
   });
 }
 
-/** Staff confirmed a guest's booking */
+/** Staff confirmed a guest's booking (for a paid event: they found the deposit) */
 export function bookingConfirmed(b: BookingFacts, siteUrl: string): Rendered {
   const date = formatDate(b.eventDate, b.lang);
   const am = b.lang === 'am';
   const labels = am ? ['ዝግጅት', 'ቀን', 'ሰዓት', 'እንግዶች', 'የማስያዣ ቁጥር'] : ['Event', 'Date', 'Time', 'Guests', 'Booking number'];
   const values = [b.eventName, date, b.eventTime ?? '', String(b.guests), b.reference];
+  const raw = labels.map((label, i) => [label, values[i]] as [string, string]);
+  const paid = b.paid;
+  const rest = paid?.pricePerGuest ? Math.max(0, paid.pricePerGuest * b.guests - paid.amount) : 0;
+  if (paid) {
+    raw.push([am ? 'የተከፈለ ቅድመ ክፍያ' : 'Deposit paid', birr(paid.amount, b.lang)]);
+    if (rest > 0) raw.push([am ? 'ሲደርሱ የሚከፈል' : 'To pay when you arrive', birr(rest, b.lang)]);
+  }
+  const summary = raw.map(([label, value]) => [label, escape(value)] as [string, string]);
+  const paidLine = paid
+    ? am
+      ? ` የ<strong>${escape(birr(paid.amount, 'am'))}</strong> ቅድመ ክፍያዎ ደርሶናል፤ እናመሰግናለን።${rest > 0 ? ` ቀሪው ${escape(birr(rest, 'am'))} ሲደርሱ ይከፈላል።` : ''}`
+      : ` We have received your deposit of <strong>${escape(birr(paid.amount, 'en'))}</strong>, thank you.${rest > 0 ? ` The rest, ${escape(birr(rest, 'en'))}, is paid when you arrive.` : ''}`
+    : '';
   return customerConfirmation({
     lang: b.lang,
     siteUrl,
@@ -175,15 +250,50 @@ export function bookingConfirmed(b: BookingFacts, siteUrl: string): Rendered {
     badge: am ? 'ማስያዣዎ ተረጋግጧል' : 'Booking confirmed',
     headline: am ? `${escape(date)} እንገናኝ` : `See you on ${escape(date)}`,
     intro: am
-      ? `ማስያዣዎ <strong>${escape(b.reference)}</strong> ተረጋግጧል። ወደ ቡሻሼ ጋሯ ለመቀበልዎ በጉጉት እንጠብቃለን።`
-      : `Your booking <strong>${escape(b.reference)}</strong> is confirmed. We look forward to welcoming you to Bushaashe Garuwa.`,
+      ? `ማስያዣዎ <strong>${escape(b.reference)}</strong> ተረጋግጧል።${paidLine} ወደ ቡሻሼ ጋሯ ለመቀበልዎ በጉጉት እንጠብቃለን።`
+      : `Your booking <strong>${escape(b.reference)}</strong> is confirmed.${paidLine} We look forward to welcoming you to Bushaashe Garuwa.`,
     summaryTitle: am ? 'የማስያዣዎ ዝርዝር' : 'Your booking',
-    summary: labels.map((label, i) => [label, escape(values[i])] as [string, string]),
+    summary,
     next: am
       ? 'ሲደርሱ በዋናው በር ላይ የማስያዣ ቁጥርዎን ይንገሩን። መንገዱን ለማግኘት ከታች ያለው ቁልፍ ካርታውን ይከፍታል።'
       : 'When you arrive, tell us your booking number at the main gate. The button below opens the map with the way to us.',
     extra: { href: BRAND.contact.directions, label: am ? 'አቅጣጫ ያግኙ' : 'Get directions', first: true },
-    textLines: labels.map((label, i) => values[i] && `${label}: ${values[i]}`).concat([`${am ? 'አቅጣጫ' : 'Directions'}: ${BRAND.contact.directions}`]),
+    textLines: raw
+      .map(([label, value]) => value && `${label}: ${value}`)
+      .concat([`${am ? 'አቅጣጫ' : 'Directions'}: ${BRAND.contact.directions}`]),
+  });
+}
+
+/** Staff did not find the guest's deposit in the account: what they found, and how long the places are still held */
+export function paymentNotFound(b: BookingFacts & { note: string }, siteUrl: string): Rendered {
+  const am = b.lang === 'am';
+  const d = b.deposit;
+  const deadline = d?.payBy ? formatMoment(d.payBy, b.lang) : '';
+  const rows = d ? payRows(d, b.reference, b.lang) : [];
+  return customerConfirmation({
+    lang: b.lang,
+    siteUrl,
+    name: b.name,
+    subject: am ? `ክፍያዎን ማግኘት አልቻልንም · ${b.reference}` : `We could not find your payment · ${b.reference}`,
+    preheader: am ? `ለማስያዣ ${b.reference} የላኩትን ክፍያ ማግኘት አልቻልንም፤ እባክዎ ያረጋግጡ።` : `We could not find the payment for booking ${b.reference}. Please check it.`,
+    badge: am ? 'ክፍያው አልተገኘም' : 'Payment not found',
+    headline: am ? 'እባክዎ ክፍያዎን ያረጋግጡ' : 'Please check your payment',
+    intro: am
+      ? `ለ<strong>${escape(b.eventName)}</strong> (ማስያዣ ${escape(b.reference)}) የላኩትን ቅድመ ክፍያ በሂሳባችን ላይ ፈልገን ማግኘት አልቻልንም።`
+      : `We looked in our account for the deposit you sent for <strong>${escape(b.eventName)}</strong> (booking ${escape(b.reference)}), but could not find it.`,
+    quote: { title: am ? 'ቡድናችን ያገኘው' : 'What our team found', text: escape(b.note) },
+    summaryTitle: am ? 'የት እንደሚከፍሉ' : 'Where to pay',
+    summary: rows,
+    next: am
+      ? `${deadline ? `ቦታዎ እስከ <strong>${escape(deadline)}</strong> ድረስ ተይዞልዎታል። ` : ''}እባክዎ የግብይት ቁጥሩን አረጋግጠው በድጋሚ ይላኩ፤ ወይም ይደውሉልን።`
+      : `${deadline ? `Your places are held until <strong>${escape(deadline)}</strong>. ` : ''}Please check the transaction number and send it again, or call us.`,
+    extra: { href: payLink(siteUrl, b.reference), label: am ? 'የክፍያ ማረጋገጫ ይላኩ' : 'Send payment details', first: true },
+    textLines: [
+      `${am ? 'ቡድናችን ያገኘው' : 'What our team found'}: ${b.note}`,
+      ...rows.map(([label, value]) => `${label}: ${value.replace(/<br \/>/g, ', ').replace(/<[^>]+>/g, '')}`),
+      '',
+      `${am ? 'የክፍያ ማረጋገጫ ይላኩ' : 'Send payment details'}: ${payLink(siteUrl, b.reference)}`,
+    ],
   });
 }
 

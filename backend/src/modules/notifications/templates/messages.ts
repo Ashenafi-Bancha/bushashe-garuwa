@@ -4,5 +4,5 @@
  * built from the pieces in layout.ts with the brand settings in brand.ts.
  */
 export * from './shared.js';
-export { bookingConfirmed, bookingReceived, contactReceived, customerConfirmation, visitReceived } from './customerConfirmation.js';
-export { adminAlert, staffNewBooking, staffNewMessage, staffNewVisit } from './adminAlert.js';
+export { bookingConfirmed, bookingReceived, contactReceived, customerConfirmation, paymentNotFound, visitReceived } from './customerConfirmation.js';
+export { adminAlert, staffNewBooking, staffNewMessage, staffNewVisit, staffPaymentSent } from './adminAlert.js';

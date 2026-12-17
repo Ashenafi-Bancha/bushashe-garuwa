@@ -1,6 +1,6 @@
 import { BRAND } from './brand.js';
 import { button, buttons, escape, eyebrow, frame, heading, highlights, noteBox, paragraph, plainText, subheading, summaryCard } from './layout.js';
-import { type BookingFacts, EXPERIENCES, formatDate, type MessageFacts, type Rendered, type VisitFacts } from './shared.js';
+import { type BookingFacts, EXPERIENCES, birr, formatDate, formatMoment, type MessageFacts, type Rendered, type VisitFacts } from './shared.js';
 
 /**
  * The alerts the Bushaashe Garuwa team receives, in English: a bold headline,
@@ -95,11 +95,12 @@ export function staffNewBooking(
   receivedAt?: Date,
 ): Rendered {
   const date = formatDate(b.eventDate, 'en');
+  const d = b.deposit;
   return adminAlert({
     siteUrl,
     receivedAt,
-    subject: `New Booking Request — ${b.name}, ${date}`,
-    kind: 'New Booking Request',
+    subject: d ? `New Booking, Waiting for ${birr(d.amount, 'en')} Deposit — ${b.name}, ${date}` : `New Booking Request — ${b.name}, ${date}`,
+    kind: d ? 'New Booking, Waiting for the Deposit' : 'New Booking Request',
     guest: { name: b.name, email: b.email, phone: b.phone },
     highlights: [
       ['Date', escape(date) + (b.eventTime ? `<br /><span style="font-size:15px;font-weight:700;">${escape(b.eventTime)}</span>` : '')],
@@ -115,9 +116,47 @@ export function staffNewBooking(
       ['Phone', b.phone],
       ['Email', b.email ?? ''],
       ['Places left', b.placesLeft === null ? '' : String(b.placesLeft)],
+      ['Deposit asked', d ? `${birr(d.amount, 'en')} (${d.percent}%)` : ''],
+      ['Places held until', d?.payBy ? formatMoment(d.payBy, 'en') : ''],
     ],
-    message: b.message,
+    message: d
+      ? [b.message, `The guest pays by CBE or telebirr and sends the transaction number on the website. You will get an email to check it. If nothing comes by ${d.payBy ? formatMoment(d.payBy, 'en') : 'then'}, the places go back to the event.`].filter(Boolean).join('\n\n')
+      : b.message,
     replySubject: `Your booking at Bushaashe Garuwa (${b.reference})`,
+  });
+}
+
+/** A guest says they paid the deposit: staff check the account, then accept or reject it in the staff area */
+export function staffPaymentSent(
+  b: BookingFacts & { email: string | null; amount: number; method: 'cbe' | 'telebirr' | null; transactionRef: string | null },
+  siteUrl: string,
+  receivedAt?: Date,
+): Rendered {
+  const date = formatDate(b.eventDate, 'en');
+  const method = b.method === 'cbe' ? 'Commercial Bank of Ethiopia' : b.method === 'telebirr' ? 'telebirr' : '';
+  return adminAlert({
+    siteUrl,
+    receivedAt,
+    subject: `Payment to Check — ${birr(b.amount, 'en')}, ${b.reference} (${b.name})`,
+    kind: 'Payment to Check',
+    guest: { name: b.name, email: b.email, phone: b.phone },
+    highlights: [
+      ['Amount', escape(birr(b.amount, 'en'))],
+      ['Transaction', escape(b.transactionRef ?? '')],
+    ],
+    rows: [
+      ['Booking number', b.reference],
+      ['Paid with', method],
+      ['Transaction number', b.transactionRef ?? ''],
+      ['Deposit asked', birr(b.amount, 'en')],
+      ['Event', b.eventName],
+      ['Date', date],
+      ['Guests', String(b.guests)],
+      ['Name', b.name],
+      ['Phone', b.phone],
+    ],
+    message: `Look for ${birr(b.amount, 'en')} with the transaction number ${b.transactionRef ?? ''} in the ${method || 'account'} statement, then open Event bookings, "Payments to check", and press "Payment received" or "Not found". The guest is emailed either way.`,
+    replySubject: `Your payment for booking ${b.reference}`,
   });
 }
 

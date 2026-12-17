@@ -42,7 +42,7 @@ export type Summary = {
   contact: { total: number; new: number; last7Days: number; handledToday: number };
   visits: { total: number; new: number; upcoming: number; handledToday: number };
   events: { total: number; upcoming: number; drafts: number };
-  bookings: { total: number; pending: number; guestsUpcoming: number; handledToday: number };
+  bookings: { total: number; pending: number; paymentsToCheck: number; awaitingPayment: number; guestsUpcoming: number; handledToday: number };
   media: { gallery: number; heroes: number; hidden: number };
   content: { edited: number; lastUpdatedAt: string | null };
   generatedAt: string;
@@ -60,6 +60,8 @@ export type AdminEvent = {
   partner: string | null;
   bookable: boolean;
   capacity: number | null;
+  /** birr per guest; null for a free event. A paid event asks guests for a deposit when they book */
+  price: number | null;
   placesLeft?: number | null;
   translations: { en: { name: string; desc?: string }; am?: { name?: string; desc?: string }; wol?: { name?: string; desc?: string } };
   createdAt: string;
@@ -68,11 +70,16 @@ export type AdminEvent = {
 
 export type SaveEventInput = Omit<AdminEvent, 'id' | 'createdAt' | 'updatedAt' | 'placesLeft'>;
 
-/** A booking's life: pending → confirmed → attended, or cancelled (which frees the places) */
-export type BookingStatus = 'pending' | 'confirmed' | 'attended' | 'cancelled';
-export const BOOKING_STATUSES: BookingStatus[] = ['pending', 'confirmed', 'attended', 'cancelled'];
+/**
+ * A booking's life: pending (a free event: to call) or, for a paid event, awaiting
+ * payment → payment sent (to check) → confirmed → attended, or cancelled (which frees the places)
+ */
+export type BookingStatus = 'pending' | 'awaiting_payment' | 'payment_sent' | 'confirmed' | 'attended' | 'cancelled';
+export const BOOKING_STATUSES: BookingStatus[] = ['pending', 'awaiting_payment', 'payment_sent', 'confirmed', 'attended', 'cancelled'];
 export const BOOKING_STATUS_LABELS: Record<BookingStatus, string> = {
   pending: 'To call',
+  awaiting_payment: 'Waiting for deposit',
+  payment_sent: 'Payment to check',
   confirmed: 'Confirmed',
   attended: 'Came',
   cancelled: 'Cancelled',
@@ -91,7 +98,24 @@ export type Booking = {
   message: string | null;
   language: string;
   status: BookingStatus;
+  /** the deposit asked for, in birr; null for a free event */
+  amountDue: number | null;
+  /** until when the places are held without the deposit */
+  payBy: string | null;
+  paymentMethod: 'cbe' | 'telebirr' | null;
+  /** the transaction number the guest sent */
+  paymentRef: string | null;
+  paymentSentAt: string | null;
+  /** staff's words when the payment was not found, or why the booking was released */
+  paymentNote: string | null;
+  hasReceipt: boolean;
   createdAt: string;
+};
+
+/** Where guests pay a deposit; a way left empty is not offered */
+export type PaymentAccounts = {
+  cbe: { name: string; number: string } | null;
+  telebirr: { name: string; number: string } | null;
 };
 
 // ── Photos staff add: the gallery, and the pages' opening photos ──

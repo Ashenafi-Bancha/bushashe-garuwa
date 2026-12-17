@@ -1,5 +1,5 @@
 import type { Queryable } from '../../db/database.js';
-import { TODAY } from '../../db/sql.js';
+import { TODAY, holdsPlaces } from '../../db/sql.js';
 import type { EventRecord, SaveEvent } from './event.schema.js';
 
 type Row = {
@@ -15,6 +15,7 @@ type Row = {
   partner: string | null;
   bookable: boolean;
   capacity: number | null;
+  price: number | null;
   places_taken?: number;
   translations: EventRecord['translations'];
   created_at: Date;
@@ -33,6 +34,7 @@ const toEvent = (row: Row): EventRecord => ({
   partner: row.partner,
   bookable: row.bookable,
   capacity: row.capacity,
+  price: row.price,
   placesLeft: row.capacity === null ? null : Math.max(0, row.capacity - (row.places_taken ?? 0)),
   translations: row.translations,
   createdAt: row.created_at.toISOString(),
@@ -51,11 +53,12 @@ const values = (input: SaveEvent) => [
   input.bookable,
   input.capacity,
   JSON.stringify(input.translations),
+  input.price,
 ];
 
-/** Bookings that still hold a place: cancelled ones give their places back */
+/** Bookings that still hold a place: cancelled ones, and unpaid ones whose time ran out, give their places back */
 const PLACES_TAKEN = `(SELECT COALESCE(SUM(b.guests), 0)::int FROM event_bookings b
-   WHERE b.event_id = events.id AND b.status != 'cancelled') AS places_taken`;
+   WHERE b.event_id = events.id AND ${holdsPlaces('b')}) AS places_taken`;
 
 /** All SQL for events. */
 export function eventRepository(db: Queryable) {
@@ -80,8 +83,8 @@ export function eventRepository(db: Queryable) {
 
     async create(input: SaveEvent): Promise<EventRecord> {
       const [row] = await db.query<Row>(
-        `INSERT INTO events (event_date, event_time, category, availability, featured, published, photo, partner, bookable, capacity, translations)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::text::jsonb) RETURNING *`,
+        `INSERT INTO events (event_date, event_time, category, availability, featured, published, photo, partner, bookable, capacity, translations, price)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::text::jsonb, $12) RETURNING *`,
         values(input),
       );
       return toEvent(row!);
@@ -91,8 +94,8 @@ export function eventRepository(db: Queryable) {
       const [row] = await db.query<Row>(
         `UPDATE events SET event_date = $1, event_time = $2, category = $3, availability = $4, featured = $5,
                            published = $6, photo = $7, partner = $8, bookable = $9, capacity = $10,
-                           translations = $11::text::jsonb, updated_at = now()
-         WHERE id = $12 RETURNING *`,
+                           translations = $11::text::jsonb, price = $12, updated_at = now()
+         WHERE id = $13 RETURNING *`,
         [...values(input), id],
       );
       return row && toEvent(row);

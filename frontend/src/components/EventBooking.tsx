@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fmt, useI18n } from '../i18n/I18nProvider';
 import { ApiError } from '../lib/api';
-import { bookEvent, eventText, type SiteEvent } from '../lib/events';
+import { bookEvent, eventText, type GuestBooking, type SiteEvent } from '../lib/events';
+import BookingPayment from './BookingPayment';
 import { FieldError, useFormCheck } from '../lib/formCheck';
-import { GUESTS_MAX, LIMITS, checkEmail, checkName, checkPhone, checkText, checkWholeNumber } from '../lib/rules';
+import { GUESTS_MAX, LIMITS, depositFor, checkEmail, checkName, checkPhone, checkText, checkWholeNumber } from '../lib/rules';
 
 /** Reserve places at an event, for example the cultural food evening. */
 export default function EventBooking({
@@ -19,10 +20,16 @@ export default function EventBooking({
   const { t, lang } = useI18n();
   const b = t.events.booking;
   const [form, setForm] = useState({ name: '', phone: '', email: '', guests: '2', message: '' });
-  const [done, setDone] = useState<{ reference: string | null } | null>(null);
+  const [done, setDone] = useState<{ reference: string | null; booking: GuestBooking | null; phone: string } | null>(null);
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState('');
   const honeypot = useRef<HTMLInputElement>(null);
+  // the form is replaced by shorter text after each step: keep it in view
+  const box = useRef<HTMLDivElement>(null);
+  const step = done?.booking?.status;
+  useEffect(() => {
+    if (step) box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [step]);
 
   // at most the places left (and never more than one booking may hold)
   const most = Math.min(GUESTS_MAX, event.placesLeft ?? GUESTS_MAX);
@@ -60,7 +67,7 @@ export default function EventBooking({
         language: lang,
         website: honeypot.current?.value,
       });
-      setDone({ reference: result?.reference ?? null });
+      setDone({ reference: result?.reference ?? null, booking: result?.booking ?? null, phone: form.phone });
       onBooked?.();
     } catch (err) {
       if (check.fromServer(err)) return;
@@ -77,6 +84,32 @@ export default function EventBooking({
 
   const field = 'w-full rounded-xl border border-[#18201B]/20 focus:border-[#18201B] px-4 py-3 font-sans text-sm text-[#18201B] outline-none transition-colors bg-[#FAF7F0]';
   const label = 'block text-xs font-sans font-semibold text-[#18201B]/70 tracking-wider uppercase mb-2';
+
+  // a paid event: the places are held while the guest pays the deposit
+  if (done?.booking?.payment && done.reference) {
+    return (
+      <div ref={box} className="bg-white rounded-3xl p-6 sm:p-8 scroll-mt-28">
+        <div className="text-center mb-6">
+          <div className="w-12 h-1 rounded-full bg-[#9C6B17] mx-auto mb-5" />
+          <h3 className="font-display text-2xl text-[#18201B] mb-2">
+            {done.booking.status === 'awaiting_payment' ? t.events.payment.title : t.events.myBooking.statuses[done.booking.status]}
+          </h3>
+          <div className="inline-block rounded-2xl bg-[#FAF7F0] px-5 py-3 mt-2">
+            <div className="text-[#9C6B17] text-[11px] font-semibold tracking-[0.16em] uppercase mb-1">{b.referenceLabel}</div>
+            <div className="font-display text-2xl text-[#18201B] tracking-wide">{done.reference}</div>
+          </div>
+        </div>
+        <BookingPayment booking={done.booking} phone={done.phone} onChange={(booking) => setDone({ ...done, booking })} />
+        {onClose && (
+          <div className="text-center">
+            <button type="button" onClick={onClose} className="mt-6 text-[#18201B] font-sans text-sm font-semibold underline">
+              {b.close}
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   if (done) {
     return (
@@ -114,6 +147,19 @@ export default function EventBooking({
                 : fmt(b.placesLeft, { count: event.placesLeft })}
           </p>
         )}
+        {event.price ? (
+          <div className="mt-3 rounded-2xl bg-[#F6EBD3] px-4 py-3 text-sm text-[#18201B]">
+            <div className="font-bold">{fmt(t.events.ad.price, { price: event.price.toLocaleString('en-US') })}</div>
+            {event.depositPercent && (
+              <div className="mt-0.5 text-[#18201B]/75">
+                {fmt(t.events.payment.before, {
+                  percent: event.depositPercent,
+                  amount: depositFor(event.price, Math.max(1, Math.min(most, Number(form.guests) || 1))).toLocaleString('en-US'),
+                })}
+              </div>
+            )}
+          </div>
+        ) : null}
       </div>
 
       <input type="text" name="website" ref={honeypot} tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />

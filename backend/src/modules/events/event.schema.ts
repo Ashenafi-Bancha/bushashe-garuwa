@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CAPACITY_MAX, LIMITS, checkEventDate, checkEventTime, checkLine, clean, englishProblem } from '../shared/rules.js';
+import { CAPACITY_MAX, LIMITS, PRICE_MAX, checkEventDate, checkEventTime, checkLine, clean, englishProblem } from '../shared/rules.js';
 import { optionalLine, optionalText } from '../shared/schemas.js';
 
 /** The event's name: one line */
@@ -76,6 +76,11 @@ export const SaveEvent = z.object({
     .union([z.null(), z.literal(''), z.coerce.number({ error: 'Please write a whole number' }).int('Please write a whole number').min(1, 'Please write at least 1').max(CAPACITY_MAX, `Please write ${CAPACITY_MAX} or fewer`)])
     .optional()
     .transform((value) => (typeof value === 'number' ? value : null)),
+  /** Birr per guest; empty for a free event. A paid event asks for a deposit when booking (rules.ts DEPOSIT_PERCENT) */
+  price: z
+    .union([z.null(), z.literal(''), z.coerce.number({ error: 'Please write a whole number of birr' }).int('Please write a whole number of birr').min(1, 'Please write at least 1 birr, or leave it empty for a free event').max(PRICE_MAX, `Please write ${PRICE_MAX} birr or less`)])
+    .optional()
+    .transform((value) => (typeof value === 'number' ? value : null)),
   translations: EventTranslations,
 });
 export type SaveEvent = z.infer<typeof SaveEvent>;
@@ -104,6 +109,8 @@ export type EventRecord = {
   partner: string | null;
   bookable: boolean;
   capacity: number | null;
+  /** birr per guest; null for a free event */
+  price: number | null;
   /** worked out from the bookings; null when there is no limit */
   placesLeft?: number | null;
   translations: z.infer<typeof EventTranslations>;

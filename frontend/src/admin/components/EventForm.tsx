@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CAPACITY_MAX, LIMITS, checkEventDate, checkEventTime, checkLine, checkText, checkWholeNumber, todayInEthiopia } from '../../lib/rules';
+import { CAPACITY_MAX, DEPOSIT_PERCENT, LIMITS, PRICE_MAX, checkEventDate, checkEventTime, checkLine, checkText, checkWholeNumber, todayInEthiopia } from '../../lib/rules';
 import { ApiError } from '../../lib/api';
 import type { SaveEventInput } from '../api/types';
 import { Notice, Panel, firstProblem } from './ui';
@@ -19,6 +19,7 @@ export const emptyEvent = (): SaveEventInput => ({
   partner: 'Lidya Cultural Food',
   bookable: true,
   capacity: 40,
+  price: null,
   translations: { en: { name: '', desc: '' }, am: { name: '', desc: '' }, wol: { name: '', desc: '' } },
 });
 
@@ -60,8 +61,10 @@ export default function EventForm({
       return problem && { problem, max };
     };
     const capacity = values.capacity === null ? null : checkWholeNumber(String(values.capacity), 1, CAPACITY_MAX);
+    const price = values.price === null ? null : checkWholeNumber(String(values.price), 1, PRICE_MAX);
     const problem = firstProblem([
       ['Date', checkEventDate(values.date, isNew)],
+      ['Price per guest', price && { problem: price, min: 1, max: PRICE_MAX }],
       ['Time', checkEventTime(values.time ?? '') && { problem: checkEventTime(values.time ?? '')!, max: LIMITS.eventTime }],
       ['Partner', line(values.partner ?? '', LIMITS.partner, false)],
       ['How many guests fit', capacity && { problem: capacity, min: 1, max: CAPACITY_MAX }],
@@ -148,6 +151,29 @@ export default function EventForm({
               ))}
             </select>
           </div>
+        </div>
+
+        <div className="rounded-2xl border border-[var(--a-border)] p-4 grid sm:grid-cols-[minmax(0,14rem)_1fr] gap-4 items-start">
+          <div>
+            <label className={label} htmlFor="event-price">Price per guest (birr)</label>
+            <input
+              id="event-price"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={PRICE_MAX}
+              step={1}
+              value={values.price ?? ''}
+              onChange={(e) => set({ price: e.target.value === '' ? null : Number(e.target.value) })}
+              className={field}
+              placeholder="Empty: a free event"
+            />
+          </div>
+          <p className="text-[var(--a-muted)] text-[13px] leading-relaxed sm:pt-6">
+            {values.price
+              ? `Guests pay a deposit of ${DEPOSIT_PERCENT}% when they book (${Math.ceil((values.price * DEPOSIT_PERCENT) / 100).toLocaleString('en-US')} birr a guest), by CBE or telebirr, and send the transaction number. You check it under Event bookings. The rest is paid on the day. (No deposit is asked until the CBE account or the telebirr number is written in under Payment accounts.)`
+              : 'Leave empty for a free event: guests book, and you call them to confirm. With a price, guests pay a deposit when they book.'}
+          </p>
         </div>
 
         <div className="flex flex-wrap gap-5">

@@ -173,6 +173,126 @@ const page: DeepPartial<Dictionary> = {
       heroCta: "",
       // EN: Next: {date}
       heroNext: "",
+      // EN: {price} birr per guest
+      price: "",
+    },
+    payment: {
+      // EN: Pay the deposit to confirm
+      title: "",
+      // EN: To hold the places, a deposit of {percent}% is paid after booking: {amount} birr for this booking.
+      before: "",
+      // EN: Your places are held until {time}.
+      held: "",
+      // EN: Deposit to pay
+      amountLabel: "",
+      // EN: {percent}% of {price} birr × {guests} guests
+      amountNote: "",
+      // EN: Pay with one of these, and write your booking number {reference} as the reason for the payment:
+      how: "",
+      // EN: Commercial Bank of Ethiopia
+      cbe: "",
+      // EN: telebirr
+      telebirr: "",
+      // EN: In the name of
+      accountName: "",
+      // EN: Account number
+      accountNumber: "",
+      // EN: telebirr number
+      telebirrNumber: "",
+      // EN: Copy
+      copy: "",
+      // EN: Copied
+      copied: "",
+      // EN: If the deposit is not paid by then, the places go back to other guests.
+      unpaid: "",
+      // EN: Cancel at least {days} days before the event and we give the deposit back.
+      refund: "",
+      // EN: After paying, send us the transaction number
+      formTitle: "",
+      // EN: Paid with *
+      method: "",
+      // EN: Transaction number *
+      ref: "",
+      // EN: The FT number on the CBE receipt, or the transaction number in the telebirr SMS.
+      refHelp: "",
+      // EN: Photo or PDF of the receipt (optional)
+      receipt: "",
+      // EN: A screenshot of the receipt is fine.
+      receiptHelp: "",
+      // EN: Choose a file
+      receiptChoose: "",
+      // EN: Remove
+      receiptRemove: "",
+      // EN: This file is too large. Please choose a photo, or a PDF under 900 KB.
+      receiptTooBig: "",
+      // EN: Please choose a photo (JPEG, PNG) or a PDF.
+      receiptWrong: "",
+      // EN: Send payment details
+      submit: "",
+      // EN: Sending…
+      sending: "",
+      // EN: Not paid yet? You can come back later: open {link} with your booking number and phone.
+      later: "",
+      // EN: Thank you, we will check your payment
+      sentTitle: "",
+      // EN: We will look for your payment and let you know as soon as your booking is confirmed, usually the same day.
+      sentText: "",
+      // EN: The confirmation will come to your email.
+      sentEmail: "",
+      // EN: Your payment details were sent, but the receipt could not be. That is fine: we will check with the transaction number.
+      receiptFailed: "",
+      // EN: We could not find your payment
+      notFoundTitle: "",
+      // EN: Our team wrote:
+      notFoundIntro: "",
+      // EN: This transaction number was already sent for another booking. Please check it.
+      transactionUsed: "",
+      // EN: This booking was cancelled because the deposit was not paid in time. Please book again.
+      cancelled: "",
+      // EN: This booking is confirmed. We look forward to welcoming you!
+      confirmed: "",
+    },
+    myBooking: {
+      // EN: Your Booking
+      eyebrow: "",
+      // EN: Find Your Booking
+      title: "",
+      // EN: Pay the deposit, or see where your booking stands, with your booking number and the phone you booked with.
+      desc: "",
+      // EN: Booking number *
+      reference: "",
+      // EN: Like BG-7K3Q, in the email or on the screen after booking.
+      referenceHint: "",
+      // EN: Phone you booked with *
+      phone: "",
+      // EN: Find my booking
+      find: "",
+      // EN: Looking…
+      finding: "",
+      // EN: No booking with this number and phone was found. Please check both.
+      notFound: "",
+      // EN: Please write the booking number, like BG-7K3Q.
+      badReference: "",
+      // EN: Look up another booking
+      another: "",
+      // EN: {count} guests
+      guests: "",
+      // EN: 1 guest
+      oneGuest: "",
+      statuses: {
+        // EN: Received: we will call you to confirm
+        pending: "",
+        // EN: Waiting for your deposit
+        awaiting_payment: "",
+        // EN: Payment sent: we are checking it
+        payment_sent: "",
+        // EN: Confirmed
+        confirmed: "",
+        // EN: Thank you for coming
+        attended: "",
+        // EN: Cancelled
+        cancelled: "",
+      },
     },
   },
 };

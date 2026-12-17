@@ -16,7 +16,8 @@ export type SectionId =
   | 'account'
   | 'schedule'
   | 'reviews'
-  | 'visitors';
+  | 'visitors'
+  | 'payments';
 
 export type Section = {
   id: SectionId;

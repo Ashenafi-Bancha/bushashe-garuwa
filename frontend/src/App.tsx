@@ -18,6 +18,7 @@ import Contact from './pages/Contact';
 import About from './pages/About';
 import FamilyHistory from './pages/FamilyHistory';
 import Gallery from './pages/Gallery';
+import MyBooking from './pages/MyBooking';
 import { I18nProvider, useI18n } from './i18n/I18nProvider';
 import { VisitCounter } from './lib/visitCount';
 import PageTransition from './components/PageTransition';
@@ -89,6 +90,7 @@ function AppLayout() {
         <Route path="/contact" element={<Contact />} />
         <Route path="/about" element={<About />} />
         <Route path="/family-history" element={<FamilyHistory />} />
+        <Route path="/booking" element={<MyBooking />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
         )}
