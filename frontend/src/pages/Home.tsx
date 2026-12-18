@@ -15,6 +15,7 @@ import HeroName from '../components/HeroName';
 import StickyBook from '../components/StickyBook';
 import { useNoIndex } from '../lib/noindex';
 import { deviceTier, forcedTier, rememberSlow } from '../three/device';
+import DayStory from '../components/DayStory';
 import Testimonials from '../components/Testimonials';
 import { wol } from '../lib/wolaitaWords';
 
@@ -129,8 +130,8 @@ export default function Home({ landscape = false }: { /** Open with the 3D lands
             deep green shade from the left; the name, the line and the buttons sit on the left.
             Phones and tablets: the photographs right under the header, whole, at
             their own shape, with the words below.
-            Each new photograph sweeps in from the right like a curtain while it
-            settles; the one before drifts away underneath. The name and the words
+            Each new photograph is uncovered from the right over the one before, as
+            in a film, and keeps drawing slowly closer. The name and the words
             follow just below. Swipe on phones. */}
         {tier !== 'none' ? (
           <Suspense fallback={<div className="h-[100svh] bg-[#F2EADA]" />}>
@@ -144,7 +145,7 @@ export default function Home({ landscape = false }: { /** Open with the 3D lands
             />
           </Suspense>
         ) : (
-        <section className="home-hero hero-on-photo relative lg:mt-[72px] lg:h-[66.667vw] lg:overflow-hidden" aria-label={h.hero.title}>
+        <section className="home-hero hero-on-photo relative lg:h-[66.667vw] lg:overflow-hidden" aria-label={h.hero.title}>
           <div
             className="relative mt-16 sm:mt-[72px] aspect-[3/2] overflow-hidden bg-[#F2EADA] lg:absolute lg:inset-0 lg:mt-0 lg:w-full lg:h-full lg:aspect-auto lg:bg-[#121915]"
             onTouchStart={(e) => { touchX.current = e.touches[0]?.clientX ?? null; }}
@@ -177,6 +178,13 @@ export default function Home({ landscape = false }: { /** Open with the 3D lands
 
             {/* the name of the place in the photograph, and the way to the next one */}
             <div className="absolute z-[4] right-3 bottom-3 sm:right-5 sm:bottom-5 lg:right-8 lg:bottom-8 flex items-center gap-2">
+              {heroSlides.length > 1 && (
+                <span className="hero-count hidden lg:flex" aria-hidden="true">
+                  {String(heroIdx + 1).padStart(2, '0')}
+                  <i><b key={slide.id} style={{ animationDuration: `${SLIDE_MS}ms` }} /></i>
+                  {String(heroSlides.length).padStart(2, '0')}
+                </span>
+              )}
               <span key={slide.id} className="rounded-full bg-white/85 backdrop-blur-md px-4 py-2 text-[#18201B] text-xs sm:text-sm font-semibold animate-fade-in">
                 {wol(slide.title)}
               </span>
@@ -194,16 +202,16 @@ export default function Home({ landscape = false }: { /** Open with the 3D lands
           </div>
 
           {/* the words: below the photographs on phones, on their upper left on computers */}
-          <div className="relative z-[5] max-w-screen-xl mx-auto px-5 sm:px-8 pt-6 sm:pt-10 pb-6 lg:pb-0 lg:pt-[clamp(3.5rem,12vh,8rem)] lg:h-full lg:flex lg:items-start">
+          <div className="relative z-[5] max-w-screen-xl mx-auto px-5 sm:px-8 pt-6 sm:pt-10 pb-6 lg:pb-0 lg:pt-[max(88px,6.6vw)] lg:h-full lg:flex lg:items-start">
             {/* computers: the call to the next events at the top right of the opening */}
-            <div className="hidden lg:block absolute top-8 right-8 z-[6] animate-fade-up delay-300">
+            <div className="hidden lg:block absolute top-24 right-8 z-[6] animate-fade-up delay-300">
               <HeroEventsButton events={siteEvents} />
             </div>
-            <div className="lg:max-w-[min(38rem,46%)]">
+            <div className="lg:w-[46%]">
             {/* the name in the lettering of the main gate, raised in 3D, sized to the screen */}
-            <HeroName title={h.hero.title} className="mb-6 lg:mb-7" />
-            <div className="flex flex-col justify-between gap-6 lg:gap-7 animate-fade-up delay-300">
-              <div className="max-w-xl">
+            <HeroName title={h.hero.title} className="mb-6 lg:mb-[0.9vw]" />
+            <div className="flex flex-col justify-between gap-6 lg:gap-[2.2vw] animate-fade-up delay-300">
+              <div className="max-w-xl lg:max-w-none">
                 <p className="hero-sub font-display text-2xl sm:text-3xl font-extrabold text-[#18201B] lg:text-white lg:[text-shadow:0_2px_14px_rgba(0,0,0,0.45)] leading-tight tracking-tight mb-2">{h.hero.subtitle}</p>
                 <p className="hero-desc text-[#18201B]/70 lg:text-white lg:[text-shadow:0_1px_12px_rgba(0,0,0,0.5)] text-base sm:text-lg leading-relaxed">{h.hero.lead}</p>
               </div>
@@ -248,6 +256,9 @@ export default function Home({ landscape = false }: { /** Open with the 3D lands
 
         {/* ═════════ EVERY PART OF THE SITE, in order, the Guest House (coming soon) last ═════════ */}
         <QuickLinks />
+
+        {/* ═════════ A DAY HERE: one screen that stays while the day passes with the scroll ═════════ */}
+        <DayStory />
 
         {/* ═════════ WHAT ELSE IS ON THE GROUNDS ═════════ */}
         <section className="pt-6 sm:pt-10 pb-12 sm:pb-16" aria-labelledby="facilities-title">

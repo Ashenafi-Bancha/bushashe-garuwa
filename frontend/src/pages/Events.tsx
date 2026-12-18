@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { photos, picture } from '../assets/photos';
 import EventBooking from '../components/EventBooking';
@@ -27,7 +27,13 @@ export default function Events() {
   // only the events staff have published in the admin area, each drawn as an advertisement
   const filtered = activeCat === 'all' ? events : events.filter((event) => event.category === activeCat);
 
+  // each booking starts a form of its own: another event, or the same one again after
+  // a booking was made, must not show the last thank-you message
+  const [round, setRound] = useState(0);
+  const finished = useRef(false);
   const openBooking = (event: SiteEvent) => {
+    if (booking?.id !== event.id || finished.current) setRound((n) => n + 1);
+    finished.current = false;
     setBooking(event);
     setTimeout(() => scrollToHash('#book'), 80);
   };
@@ -54,13 +60,20 @@ export default function Events() {
         <section id="book" className="bg-[#FAF7F0] pt-12 sm:pt-16">
           <div className="max-w-screen-md mx-auto px-4 sm:px-6">
             <EventBooking
+              key={round}
               event={booking}
+              onDone={() => {
+                finished.current = true;
+              }}
               onBooked={async () => {
                 const items = await reload();
                 const fresh = items.find((item) => item.id === booking.id);
                 if (fresh) setBooking(fresh);
               }}
-              onClose={() => setBooking(null)}
+              onClose={() => {
+                setBooking(null);
+                setTimeout(() => scrollToHash('#upcoming'), 80);
+              }}
             />
           </div>
         </section>

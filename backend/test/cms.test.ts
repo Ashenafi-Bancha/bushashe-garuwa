@@ -301,12 +301,16 @@ describe('staff editing and deleting requests', () => {
     const changed = await read(
       await staff(`/v1/visits/${visit.id}`, {
         method: 'PUT',
-        body: JSON.stringify({ name: 'Dawit Alemu', phone: '+251 911 22 33 44', email: '', date: inTwoWeeks, visitors: '6–10', message: 'Called: coming with the family.' }),
+        body: JSON.stringify({ name: 'Dawit Alemu', phone: '+251 911 22 33 44', email: '', date: inTwoWeeks, visitors: 14, message: 'Called: coming with the family.' }),
       }),
     );
-    assert.equal(changed.data.visitors, '6–10');
+    assert.equal(changed.data.visitors, '14');
     assert.equal(changed.data.message, 'Called: coming with the family.');
     assert.equal(changed.data.status, visit.status, 'editing does not change where the request stands');
+
+    // a request from before the form took a number keeps its range until staff write the number
+    const old = await read(await staff(`/v1/visits/${visit.id}`, { method: 'PUT', body: JSON.stringify({ name: 'Dawit Alemu', phone: '+251 911 22 33 44', email: '', date: inTwoWeeks, visitors: '6–10', message: '' }) }));
+    assert.equal(old.data.visitors, '6–10');
 
     const bad = await staff(`/v1/visits/${visit.id}`, { method: 'PUT', body: JSON.stringify({ name: '', phone: 'x', date: 'soon', visitors: '99' }) });
     assert.equal(bad.status, 400);

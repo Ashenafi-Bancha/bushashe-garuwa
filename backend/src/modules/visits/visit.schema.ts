@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { LIMITS, checkVisitDate, englishProblem, isRealDate } from '../shared/rules.js';
+import { LIMITS, OLD_GROUP_SIZES, VISITORS_MAX, checkVisitDate, checkWholeNumber, englishProblem, isRealDate } from '../shared/rules.js';
 import { Honeypot, Language, OptionalEmail, Phone, PersonName, RequestStatus, optionalText } from '../shared/schemas.js';
 
 /** The options on the Plan Your Visit page (frontend t.visit.types) */
@@ -14,8 +14,20 @@ export const ExperienceType = z.enum([
   'meeting',
 ]);
 
-/** The group sizes offered in the form's select */
-export const GroupSize = z.enum(['1', '2', '3–5', '6–10', '11–20', '21–50', '50+']);
+/**
+ * How many are coming: the number itself, kept as text ("12"). The form used to
+ * offer ranges ("6–10"); those are still taken, so an old request can be corrected
+ * without its size being lost, and a page opened before the change can still send.
+ */
+export const GroupSize = z
+  .union([z.string(), z.number()], { error: 'Please write how many visitors are coming' })
+  .transform((value) => String(value).trim())
+  .superRefine((value, ctx) => {
+    if (OLD_GROUP_SIZES.includes(value)) return;
+    const problem = checkWholeNumber(value, 1, VISITORS_MAX);
+    if (problem) ctx.addIssue({ code: 'custom', message: englishProblem(problem, { min: 1, max: VISITORS_MAX }) });
+  })
+  .transform((value) => (OLD_GROUP_SIZES.includes(value) ? value : String(Number(value))));
 
 /** YYYY-MM-DD: a real day, from today (in Ethiopia, one day of grace) to two years ahead */
 const VisitDate = z.string().superRefine((value, ctx) => {

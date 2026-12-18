@@ -151,6 +151,7 @@ export default function MyBooking() {
                 {m.another}
               </button>
               <Link to="/events" className="text-sm font-semibold underline text-[#18201B]">{t.events.ad.seeAll}</Link>
+              <Link to="/" className="text-sm font-semibold underline text-[#18201B]">{t.common.success.home}</Link>
             </div>
           </div>
         )}

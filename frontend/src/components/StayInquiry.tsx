@@ -2,11 +2,13 @@ import { useRef, useState } from 'react';
 import { fmt, useI18n } from '../i18n/I18nProvider';
 import { en, type Dictionary } from '../i18n/dictionaries/en';
 import { sendVisitRequest } from '../lib/api';
+import { VISITORS_MAX } from '../lib/rules';
 import ContactButtons from './ContactButtons';
+import FormSuccess from './FormSuccess';
+import NumberField from './NumberField';
 
 export type RoomId = keyof Dictionary['stay']['rooms'];
 const ROOMS: RoomId[] = ['standard', 'family', 'heritage'];
-const GUESTS = ['1', '2', '3–5', '6–10'];
 const NIGHTS = [1, 2, 3, 4, 5, 6, 7, 10, 14];
 
 const FIELD = 'w-full rounded-xl border border-[#18201B]/20 focus:border-[#18201B] px-4 py-3 font-sans text-base text-[#18201B] outline-none transition-colors bg-[#FAF7F0]';
@@ -78,11 +80,7 @@ export default function StayInquiry({ room, onRoom }: Props) {
 
         <div className="bg-white p-6 sm:p-8 rounded-3xl shadow-sm">
           {sent ? (
-            <div className="text-center py-12" role="status">
-              <div className="w-12 h-1 rounded-full bg-[#9C6B17] mx-auto mb-8" />
-              <h3 className="font-display text-2xl font-semibold text-[#18201B] mb-3">{words.thanksTitle}</h3>
-              <p className="text-[#18201B]/60 font-sans text-sm leading-relaxed">{words.thanksText}</p>
-            </div>
+            <FormSuccess title={words.thanksTitle} text={words.thanksText} another={t.common.success.anotherRequest} onAnother={() => setSent(false)} />
           ) : (
             <form onSubmit={submit} className="space-y-4">
               {/* hidden from people; spam bots fill it in */}
@@ -118,11 +116,7 @@ export default function StayInquiry({ room, onRoom }: Props) {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="stay-guests" className={LABEL}>{words.guests}</label>
-                  <select id="stay-guests" value={fields.guests} onChange={set('guests')} className={`${FIELD} appearance-none`}>
-                    {GUESTS.map((n) => (
-                      <option key={n} value={n}>{n === '1' ? words.guestOne : fmt(words.guestMany, { count: n })}</option>
-                    ))}
-                  </select>
+                  <NumberField id="stay-guests" max={VISITORS_MAX} value={fields.guests} onChange={(guests) => setFields({ ...fields, guests })} />
                 </div>
                 <div>
                   <label htmlFor="stay-room" className={LABEL}>{words.room}</label>

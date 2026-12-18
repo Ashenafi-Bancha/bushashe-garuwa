@@ -3,6 +3,10 @@ import { fmt, useI18n } from '../i18n/I18nProvider';
 import { ApiError } from '../lib/api';
 import { bookEvent, eventText, type GuestBooking, type SiteEvent } from '../lib/events';
 import BookingPayment from './BookingPayment';
+import { Link } from 'react-router-dom';
+import FormSuccess, { SuccessMark, SuccessWays } from './FormSuccess';
+import NumberField from './NumberField';
+import { scrollToElement } from '../lib/motion';
 import { FieldError, useFormCheck } from '../lib/formCheck';
 import { GUESTS_MAX, LIMITS, depositFor, checkEmail, checkName, checkPhone, checkText, checkWholeNumber } from '../lib/rules';
 
@@ -11,15 +15,18 @@ export default function EventBooking({
   event,
   onClose,
   onBooked,
+  onDone,
 }: {
   event: SiteEvent;
   onClose?: () => void;
   /** lets the page show the new number of places left */
   onBooked?: () => void;
+  /** a booking was made: the next press of a reserve button starts a new form */
+  onDone?: () => void;
 }) {
   const { t, lang } = useI18n();
   const b = t.events.booking;
-  const [form, setForm] = useState({ name: '', phone: '', email: '', guests: '2', message: '' });
+  const [form, setForm] = useState({ name: '', phone: '', email: '', guests: '1', message: '' });
   const [done, setDone] = useState<{ reference: string | null; booking: GuestBooking | null; phone: string } | null>(null);
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState('');
@@ -28,7 +35,7 @@ export default function EventBooking({
   const box = useRef<HTMLDivElement>(null);
   const step = done?.booking?.status;
   useEffect(() => {
-    if (step) box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (step) scrollToElement(box.current);
   }, [step]);
 
   // at most the places left (and never more than one booking may hold)
@@ -68,6 +75,7 @@ export default function EventBooking({
         website: honeypot.current?.value,
       });
       setDone({ reference: result?.reference ?? null, booking: result?.booking ?? null, phone: form.phone });
+      onDone?.();
       onBooked?.();
     } catch (err) {
       if (check.fromServer(err)) return;
@@ -90,8 +98,8 @@ export default function EventBooking({
     return (
       <div ref={box} className="bg-white rounded-3xl p-6 sm:p-8 scroll-mt-28">
         <div className="text-center mb-6">
-          <div className="w-12 h-1 rounded-full bg-[#9C6B17] mx-auto mb-5" />
-          <h3 className="font-display text-2xl text-[#18201B] mb-2">
+          {done.booking.status === 'awaiting_payment' ? <div className="w-12 h-1 rounded-full bg-[#C9973A] mx-auto mb-5" /> : <SuccessMark />}
+          <h3 className="font-display text-3xl text-[#18201B] mt-5 mb-2">
             {done.booking.status === 'awaiting_payment' ? t.events.payment.title : t.events.myBooking.statuses[done.booking.status]}
           </h3>
           <div className="inline-block rounded-2xl bg-[#FAF7F0] px-5 py-3 mt-2">
@@ -100,35 +108,37 @@ export default function EventBooking({
           </div>
         </div>
         <BookingPayment booking={done.booking} phone={done.phone} onChange={(booking) => setDone({ ...done, booking })} />
-        {onClose && (
-          <div className="text-center">
-            <button type="button" onClick={onClose} className="mt-6 text-[#18201B] font-sans text-sm font-semibold underline">
-              {b.close}
-            </button>
-          </div>
-        )}
+        {/* the places are held and the page can be left at any time: the deposit can be paid later at /booking */}
+        <div className="text-center">
+          <SuccessWays another={b.close} onAnother={onClose}>
+            <Link to={`/booking?ref=${done.reference}`} className="btn-outline text-[#18201B]">{t.common.success.myBooking}</Link>
+          </SuccessWays>
+        </div>
       </div>
     );
   }
 
   if (done) {
     return (
-      <div className="bg-white rounded-3xl p-8 text-center">
-        <div className="w-12 h-1 rounded-full bg-[#9C6B17] mx-auto mb-6" />
-        <h3 className="font-display text-2xl text-[#18201B] mb-3">{b.thanksTitle}</h3>
-        <p className="text-[#18201B]/60 font-sans text-sm leading-relaxed">{b.thanksText}</p>
-        {done.reference && (
-          <div className="mt-6 inline-block rounded-2xl bg-[#FAF7F0] px-6 py-4">
-            <div className="text-[#9C6B17] text-[11px] font-semibold tracking-[0.16em] uppercase mb-1">{b.referenceLabel}</div>
-            <div className="font-display text-2xl text-[#18201B] tracking-wide">{done.reference}</div>
-            <p className="text-[#18201B]/50 text-xs mt-2 max-w-xs">{b.referenceNote}</p>
-          </div>
-        )}
-        {onClose && (
-          <button type="button" onClick={onClose} className="mt-6 text-[#18201B] font-sans text-sm font-semibold underline">
-            {b.close}
-          </button>
-        )}
+      <div className="bg-white rounded-3xl p-6 sm:p-8">
+        <FormSuccess
+          title={b.thanksTitle}
+          text={b.thanksText}
+          reference={done.reference ? { label: b.referenceLabel, value: done.reference, note: b.referenceNote } : undefined}
+          facts={[
+            { label: t.events.hero.eyebrow, value: eventText(event, lang).name },
+            { label: b.guests.replace(/\s*\*$/, ''), value: String(Number(form.guests)) },
+          ]}
+          another={t.common.success.anotherBooking}
+          onAnother={() => {
+            setDone(null);
+            setForm((current) => ({ ...current, guests: '1', message: '' }));
+          }}
+        >
+          {onClose && (
+            <button type="button" onClick={onClose} className="btn-outline text-[#18201B]">{t.common.success.events}</button>
+          )}
+        </FormSuccess>
       </div>
     );
   }
@@ -182,7 +192,15 @@ export default function EventBooking({
         </div>
         <div>
           <label className={label} htmlFor="booking-guests">{b.guests}</label>
-          <input {...check.field('guests')} required type="number" inputMode="numeric" min={1} max={most} step={1} value={form.guests} onChange={change('guests')} className={field} />
+          <NumberField
+            {...check.field('guests')}
+            max={Math.max(1, most)}
+            value={form.guests}
+            onChange={(guests) => {
+              setForm((current) => ({ ...current, guests }));
+              check.changed('guests');
+            }}
+          />
           <FieldError check={check} name="guests" />
         </div>
       </div>
@@ -199,7 +217,7 @@ export default function EventBooking({
       <div className="flex flex-wrap gap-3">
         <button
           type="submit"
-          disabled={sending}
+          disabled={sending || event.placesLeft === 0}
           className="btn-primary flex-1 min-w-[12rem]"
         >
           {sending ? b.sending : b.submit}

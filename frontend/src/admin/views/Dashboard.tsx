@@ -6,6 +6,7 @@ import type { Summary } from '../api/types';
 import { firstName, useAdminSession } from '../auth/AdminSession';
 import Avatar, { timeAgo } from '../components/Avatar';
 import Sheet from '../components/Sheet';
+import Toaster from '../components/Toaster';
 import Sidebar, { type SectionGroup, type SectionId } from '../components/Sidebar';
 import { Icon, type IconName } from '../components/icons';
 import { InstallCard, Notice, StatCard } from '../components/ui';
@@ -444,6 +445,7 @@ export default function Dashboard() {
           </div>
           <p className="text-center text-[11px] text-[var(--a-faint)] mt-4">© {new Date().getFullYear()} Bushaashe Garuwa · Staff app</p>
         </Sheet>
+        <Toaster />
       </div>
     </div>
   );

@@ -8,6 +8,7 @@ import Avatar, { timeAgo } from '../components/Avatar';
 import { Icon } from '../components/icons';
 import Sheet from '../components/Sheet';
 import { Notice, firstProblem } from '../components/ui';
+import { done } from '../components/Toaster';
 
 type Draft = { name: string; email: string; role: StaffRole };
 /** What the sheet shows: a new account, one person's settings, or a temporary password to pass on */
@@ -165,7 +166,7 @@ export default function StaffView() {
           onSave={(values) => {
             const problem = firstProblem([['Name', checkName(values.name, LIMITS.staffName)]]);
             if (problem) return setSheetError(problem);
-            void run(async () => { await adminApi.updateStaff(token, open.member.id, values); close(); });
+            void run(async () => { await adminApi.updateStaff(token, open.member.id, values); done('Account saved'); close(); });
           }}
           onReset={() =>
             run(async () => {
@@ -175,7 +176,7 @@ export default function StaffView() {
           }
           onRemove={() => {
             if (!confirm(`Remove the account of ${open.member.name || open.member.email}? They will no longer be able to sign in.`)) return;
-            void run(async () => { await adminApi.removeStaff(token, open.member.id); close(); });
+            void run(async () => { await adminApi.removeStaff(token, open.member.id); done('Account removed'); close(); });
           }}
         />
       )}

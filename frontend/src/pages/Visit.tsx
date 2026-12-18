@@ -1,14 +1,16 @@
 import { useRef, useState } from 'react';
 import { FieldError, useFormCheck } from '../lib/formCheck';
-import { LIMITS, VISIT_DAYS_AHEAD, addDays, checkEmail, checkName, checkPhone, checkText, checkVisitDate, todayInEthiopia } from '../lib/rules';
+import { LIMITS, VISITORS_MAX, VISIT_DAYS_AHEAD, addDays, checkEmail, checkName, checkPhone, checkText, checkVisitDate, checkWholeNumber, todayInEthiopia } from '../lib/rules';
 import { Link } from 'react-router-dom';
 import { photos } from '../assets/photos';
-import { fmt, useI18n } from '../i18n/I18nProvider';
+import { useI18n } from '../i18n/I18nProvider';
 import type { Dictionary } from '../i18n/dictionaries/en';
 import PageHero from '../components/PageHero';
 import LocationMap from '../components/LocationMap';
 import { sendVisitRequest } from '../lib/api';
 import Band from '../components/Band';
+import FormSuccess from '../components/FormSuccess';
+import NumberField from '../components/NumberField';
 
 type ExperienceType = keyof Dictionary['visit']['types'];
 
@@ -23,12 +25,14 @@ const experienceTypes: { id: ExperienceType }[] = [
   { id: 'meeting' },
 ];
 
+const EMPTY = { name: '', phone: '', email: '', date: '', visitors: '1', message: '' };
+
 export default function Visit() {
   const { t, lang } = useI18n();
   const v = t.visit;
   const [selectedExp, setSelectedExp] = useState<ExperienceType[]>([]);
   const [submitted, setSubmitted] = useState(false);
-  const [form, setForm] = useState({ name: '', phone: '', email: '', date: '', visitors: '1', message: '' });
+  const [form, setForm] = useState(EMPTY);
 
   const toggleExp = (id: ExperienceType) => {
     setSelectedExp((prev) => prev.includes(id) ? prev.filter((e) => e !== id) : [...prev, id]);
@@ -44,14 +48,18 @@ export default function Visit() {
     phone: () => checkPhone(form.phone),
     email: () => checkEmail(form.email, false),
     date: () => checkVisitDate(form.date),
+    visitors: () => {
+      const problem = checkWholeNumber(form.visitors, 1, VISITORS_MAX);
+      return problem && { problem, min: 1, max: VISITORS_MAX };
+    },
     message: () => {
       const problem = checkText(form.message, LIMITS.visitMessage, false);
       return problem && { problem, max: LIMITS.visitMessage };
     },
   });
-  const change = (name: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const change = (name: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setForm((current) => ({ ...current, [name]: e.target.value }));
-    if (name !== 'visitors') check.changed(name);
+    check.changed(name);
   };
   // the calendar offers today (in Ethiopia) up to two years ahead
   const today = todayInEthiopia();
@@ -157,11 +165,25 @@ export default function Visit() {
             <div>
               <div className="bg-white p-8 rounded-3xl shadow-sm">
                 {submitted ? (
-                  <div className="text-center py-12">
-                    <div className="w-12 h-1 rounded-full bg-[#9C6B17] mx-auto mb-8" />
-                    <h3 className="font-display text-2xl font-semibold text-[#18201B] mb-3">{v.form.thanksTitle}</h3>
-                    <p className="text-[#18201B]/60 font-sans text-sm leading-relaxed">{v.form.thanksText}</p>
-                  </div>
+                  <FormSuccess
+                    title={v.form.thanksTitle}
+                    text={v.form.thanksText}
+                    facts={[
+                      {
+                        label: v.form.date.replace(/\s*\*$/, ''),
+                        value: new Date(`${form.date}T12:00:00+03:00`).toLocaleDateString(lang === 'am' ? 'am-ET' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Addis_Ababa' }),
+                      },
+                      { label: v.form.visitors, value: String(Number(form.visitors)) },
+                    ]}
+                    another={t.common.success.anotherRequest}
+                    onAnother={() => {
+                      setForm(EMPTY);
+                      setSelectedExp([]);
+                      setSubmitted(false);
+                    }}
+                  >
+                    <Link to="/events" className="btn-outline text-[#18201B]">{t.common.success.events}</Link>
+                  </FormSuccess>
                 ) : (
                   <>
                     <h3 className="font-display text-2xl font-semibold text-[#18201B] mb-6">{v.form.title}</h3>
@@ -193,9 +215,16 @@ export default function Visit() {
                         </div>
                         <div>
                           <label className={label} htmlFor="visit-visitors">{v.form.visitors}</label>
-                          <select id="visit-visitors" value={form.visitors} onChange={change('visitors')} className={`${input} appearance-none`}>
-                            {['1', '2', '3–5', '6–10', '11–20', '21–50', '50+'].map((n) => <option key={n} value={n}>{n === '1' ? v.form.visitorOne : fmt(v.form.visitorMany, { count: n })}</option>)}
-                          </select>
+                          <NumberField
+                            {...check.field('visitors')}
+                            max={VISITORS_MAX}
+                            value={form.visitors}
+                            onChange={(visitors) => {
+                              setForm((current) => ({ ...current, visitors }));
+                              check.changed('visitors');
+                            }}
+                          />
+                          <FieldError check={check} name="visitors" />
                         </div>
                       </div>
                       <div>

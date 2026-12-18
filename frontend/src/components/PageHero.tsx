@@ -41,7 +41,7 @@ export default function PageHero({ eyebrow, title, desc, slot }: {
 
   return (
     <section
-      className="page-hero hero-on-photo relative lg:mt-[72px] lg:overflow-hidden lg:h-[calc(100vw/max(var(--ratio),1.5))] lg:min-h-[480px]"
+      className="page-hero hero-on-photo relative lg:overflow-hidden lg:h-[calc(100vw/max(var(--ratio),1.5))] lg:min-h-[480px]"
       style={{ '--ratio': ratio } as CSSProperties}
     >
       {/* the photograph: whole on phones; on computers the background of the whole opening, behind the words */}
@@ -65,14 +65,14 @@ export default function PageHero({ eyebrow, title, desc, slot }: {
         </div>
         {/* computers: a light shade from the left, just enough for the white words to read */}
         <span className="hero-shade hidden lg:block absolute inset-0 z-[3]" />
-                <span className="absolute inset-x-0 bottom-0 h-6 lg:h-10 bg-gradient-to-t from-[#FAF7F0] to-transparent z-[3]" />
+        <span className="absolute inset-x-0 bottom-0 h-6 lg:h-10 bg-gradient-to-t from-[#FAF7F0] to-transparent z-[3]" />
         <span className="absolute z-[4] right-3 bottom-3 sm:right-5 sm:bottom-5 lg:right-8 lg:bottom-8 rounded-full bg-white/85 backdrop-blur-md px-4 py-2 text-[#18201B] text-xs sm:text-sm font-semibold animate-fade-in">
           {wol(photo.title)}
         </span>
       </div>
 
       {/* the words: below the photograph on phones; over its upper left, in white, on computers */}
-      <div className="relative z-[5] max-w-screen-xl mx-auto px-5 sm:px-8 pt-6 sm:pt-10 pb-6 sm:pb-10 lg:pb-0 lg:pt-[clamp(3.5rem,12vh,8rem)] lg:h-full lg:flex lg:items-start">
+      <div className="relative z-[5] max-w-screen-xl mx-auto px-5 sm:px-8 pt-6 sm:pt-10 pb-6 sm:pb-10 lg:pb-0 lg:pt-[calc(72px+clamp(2.5rem,10vh,7rem))] lg:h-full lg:flex lg:items-start">
         <div className="lg:max-w-[min(48rem,58%)]">
           <span className="eyebrow mb-5 animate-fade-up">{eyebrow}</span>
           <h1 className="font-display text-[2.6rem] sm:text-6xl lg:text-[min(4.25rem,9.5svh)] font-extrabold text-[#18201B] lg:text-white leading-[0.98] [&>span>span_span]:text-[#9C6B17] lg:[&>span>span_span]:text-[#F0CC7A] lg:[text-shadow:0_2px_18px_rgba(0,0,0,0.45)]">

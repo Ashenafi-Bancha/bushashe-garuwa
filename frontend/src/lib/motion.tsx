@@ -40,6 +40,22 @@ export function scrollToHash(hash: string) {
   else window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 96, behavior: 'smooth' });
 }
 
+/**
+ * Bring an element into view under the header, unless all of it can already be
+ * seen. Waits a moment first: the page has just changed height around it.
+ */
+export function scrollToElement(el: HTMLElement | null) {
+  if (!el) return;
+  requestAnimationFrame(() => {
+    const box = el.getBoundingClientRect();
+    if (box.top >= 96 && box.bottom <= window.innerHeight) return;
+    if (lenis) {
+      lenis.resize();
+      lenis.scrollTo(el, { offset: -120 });
+    } else window.scrollTo({ top: box.top + window.scrollY - 120 });
+  });
+}
+
 /** Pause page scrolling while a full-screen menu or dialog is open. */
 export function lockScroll(locked: boolean) {
   if (lenis) (locked ? lenis.stop() : lenis.start());

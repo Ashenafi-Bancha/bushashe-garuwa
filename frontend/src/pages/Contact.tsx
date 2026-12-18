@@ -6,6 +6,8 @@ import LocationMap from '../components/LocationMap';
 import { sendContactMessage } from '../lib/api';
 import { FieldError, useFormCheck } from '../lib/formCheck';
 import { LIMITS, checkEmail, checkName, checkPhone, checkText } from '../lib/rules';
+import FormSuccess from '../components/FormSuccess';
+import { Link } from 'react-router-dom';
 
 export default function Contact() {
   const { t, lang } = useI18n();
@@ -104,11 +106,17 @@ export default function Contact() {
             {/* Right: form */}
             <div className="bg-white p-8 rounded-3xl shadow-sm">
               {submitted ? (
-                <div className="text-center py-16">
-                  <div className="w-12 h-1 rounded-full bg-[#9C6B17] mx-auto mb-8" />
-                  <h3 className="font-display text-2xl font-semibold text-[#18201B] mb-3">{c.form.sentTitle}</h3>
-                  <p className="text-[#18201B]/60 font-sans text-sm leading-relaxed">{c.form.sentText}</p>
-                </div>
+                <FormSuccess
+                  title={c.form.sentTitle}
+                  text={c.form.sentText}
+                  another={t.common.success.anotherMessage}
+                  onAnother={() => {
+                    setForm((current) => ({ ...current, message: '' }));
+                    setSubmitted(false);
+                  }}
+                >
+                  <Link to="/visit" className="btn-outline text-[#18201B]">{t.common.planVisit}</Link>
+                </FormSuccess>
               ) : (
                 <>
                   <h2 className="font-display text-2xl font-semibold text-[#18201B] mb-7">{c.form.title}</h2>

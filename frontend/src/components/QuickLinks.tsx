@@ -172,16 +172,16 @@ export default function QuickLinks() {
         {/* the main pages, one below the other; the photograph changes side from row to row on computers */}
         <div className="space-y-6 sm:space-y-8">
           {rows.map((row, i) => (
-            <article key={row.key} data-reveal className="fade-section grid lg:grid-cols-2 bg-white rounded-[2rem] p-2.5 elev-1">
-              <Link to={row.to} className={`group relative block img-zoom rounded-[1.5rem] overflow-hidden aspect-[3/2] lg:aspect-auto lg:min-h-[340px] ${i % 2 ? 'lg:order-2' : ''}`}>
-                <img {...picture(photos[row.photo], '(max-width: 1023px) 100vw, 50vw')} alt={t.photos[row.photo]} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
+            <article key={row.key} data-reveal className={`fade-section grid ${i % 2 ? 'lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]' : 'lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]'} bg-white rounded-[2rem] p-2.5 elev-1`}>
+              <Link to={row.to} className={`group relative block img-zoom rounded-[1.5rem] overflow-hidden aspect-[3/2] lg:aspect-auto lg:min-h-[480px] ${i % 2 ? 'lg:order-2' : ''}`}>
+                <img {...picture(photos[row.photo], '(max-width: 1023px) 100vw, 60vw')} alt={t.photos[row.photo]} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
                 <span className="absolute top-4 left-4 rounded-full bg-white/90 backdrop-blur px-3.5 py-1.5 text-xs font-bold text-[#18201B] tabular-nums">
                   {String(i + 1).padStart(2, '0')}
                 </span>
               </Link>
 
-              <div className="flex flex-col items-start p-5 sm:p-8 lg:p-10">
-                <h3 className="font-display text-3xl sm:text-4xl font-extrabold text-[#18201B] leading-[1.02] tracking-[-0.03em] mb-3">{wol(row.title)}</h3>
+              <div className="flex flex-col items-start p-5 sm:p-8 lg:p-12">
+                <h3 className="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#18201B] mb-3">{wol(row.title)}</h3>
                 <p className="text-[#18201B] text-lg font-semibold leading-snug mb-3">{wol(row.desc)}</p>
                 {/* what is found there, as a sentence; each is shown with its photograph on the page itself */}
                 <p className="text-[#18201B]/65 leading-relaxed mb-8">{sentence(row.list)}</p>

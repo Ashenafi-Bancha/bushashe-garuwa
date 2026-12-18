@@ -8,6 +8,7 @@ import { createApp } from '../src/app.js';
 import { loadEnv } from '../src/config/env.js';
 import { openTestDatabase } from './helpers/database.js';
 import { memoryMailer } from '../src/modules/notifications/mailer.js';
+import { GroupSize } from '../src/modules/visits/visit.schema.js';
 
 process.env.NODE_ENV = 'test'; // keeps the logger quiet
 
@@ -109,7 +110,7 @@ describe('visit requests', () => {
       name: 'Hanna',
       phone: '+251 911 000 000',
       date: nextMonth,
-      visitors: '6–10',
+      visitors: '37',
       experiences: ['heritage', 'food', 'food'],
       language: 'en',
     });
@@ -117,6 +118,16 @@ describe('visit requests', () => {
     const list = await read(await staff('/v1/visits?upcoming=true'));
     assert.equal(list.data.total, 1);
     assert.deepEqual(list.data.items[0].experiences, ['heritage', 'food']);
+    assert.equal(list.data.items[0].visitors, '37', 'the exact number, not a range');
+  });
+
+  it('takes any whole number of visitors, and nothing else', () => {
+    for (const [given, kept] of [['1', '1'], [' 12 ', '12'], [450, '450'], ['007', '7'], ['6–10', '6–10']] as const) {
+      assert.equal(GroupSize.parse(given), kept);
+    }
+    for (const wrong of ['', '0', '-3', '2.5', 'many', '99999', '4-6', null, undefined]) {
+      assert.equal(GroupSize.safeParse(wrong).success, false, `visitors ${JSON.stringify(wrong)}`);
+    }
   });
 
   it('rejects past dates and unknown options', async () => {
@@ -124,7 +135,7 @@ describe('visit requests', () => {
       name: 'Hanna',
       phone: '0911000000',
       date: '2020-01-01',
-      visitors: '1000',
+      visitors: '3 to 5',
       experiences: ['skydiving'],
     });
     assert.equal(res.status, 400);

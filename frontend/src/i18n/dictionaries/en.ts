@@ -46,6 +46,17 @@ export const en = {
       accountNumber: 'Please write the account number in digits.',
       fixFields: 'Please check the fields marked in red.',
     },
+    fewer: 'One fewer',
+    more: 'One more',
+    success: {
+      home: 'Back to the home page',
+      events: 'See the events',
+      discover: 'Discover the place',
+      myBooking: 'See my booking',
+      anotherMessage: 'Send another message',
+      anotherRequest: 'Send another request',
+      anotherBooking: 'Reserve more places',
+    },
     photoComingSoon: 'Photo coming soon',
     location: 'Location',
     openingHours: 'Opening Hours',
@@ -321,6 +332,16 @@ export const en = {
       },
     },
     marquee: ['Heritage', 'Nature', 'Culture', 'Food', '“Gifaataa”', 'Stay'],
+    day: {
+      title: 'A day at Bushaashe Garuwa',
+      scenes: {
+        gate: { time: '08:00', title: 'The gate opens', text: 'A stone path leads past the flowers and the rock fountain to the great traditional house.' },
+        animals: { time: 'Morning', title: 'Out on the lawn', text: 'Horses in brass and red tassels, the small zoo, the fish pond, and the crocodiles safe behind their wall.' },
+        table: { time: 'Midday', title: 'The Wolaita table', text: 'Enset, beans and greens in woven baskets. Pick vegetables from the garden and cook them here, if you like.' },
+        shade: { time: 'Afternoon', title: 'Under the great tree', text: 'Sit in the shade, hear the stories of the family, and see the tools of Wolaita life in the cultural houses.' },
+        evening: { time: 'Evening', title: 'Around one table', text: 'Twice a month the houses stay open for food, coffee and stories. Evening events are by reservation.' },
+      },
+    },
     facts: {
       items: [
         { value: '300+', label: 'Years of family history' },

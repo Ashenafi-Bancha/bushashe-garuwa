@@ -23,7 +23,7 @@ export default function MessagesView({ newCount }: { newCount?: number }) {
 
   const remove = (message: ContactMessage) => {
     if (!confirm(`Delete the message from ${message.name}? This cannot be undone.`)) return;
-    void act(message.id, () => adminApi.deleteMessage(token, message.id), 'Could not delete the message');
+    void act(message.id, () => adminApi.deleteMessage(token, message.id), 'Could not delete the message', 'Message deleted');
   };
 
   const nothing = query ? `Nothing matches "${query}".` : status !== 'all' ? `No ${STATUS_LABELS[status].toLowerCase()} messages.` : 'No messages yet.';

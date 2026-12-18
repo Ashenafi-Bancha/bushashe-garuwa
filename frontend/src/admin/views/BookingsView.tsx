@@ -161,12 +161,12 @@ export default function BookingsView({ pendingCount, toCheckCount }: { pendingCo
     setFormError(problem);
     if (problem) return;
     const { id, guests, ...values } = draft;
-    if (await act(id, () => adminApi.updateBooking(token, id, { ...values, guests: Number(guests) }), 'Could not save the changes')) setDraft(null);
+    if (await act(id, () => adminApi.updateBooking(token, id, { ...values, guests: Number(guests) }), 'Could not save the changes', 'Booking saved')) setDraft(null);
   };
 
   const remove = (booking: Booking) => {
     if (!confirm(`Delete booking ${booking.reference} (${booking.name})? Its places go back to the event. This cannot be undone.`)) return;
-    void act(booking.id, () => adminApi.deleteBooking(token, booking.id), 'Could not delete the booking');
+    void act(booking.id, () => adminApi.deleteBooking(token, booking.id), 'Could not delete the booking', 'Booking deleted');
   };
 
   const nothing = query ? `Nothing matches "${query}".` : status !== 'all' ? `No bookings marked "${BOOKING_STATUS_LABELS[status]}".` : 'No bookings yet.';
@@ -235,7 +235,7 @@ export default function BookingsView({ pendingCount, toCheckCount }: { pendingCo
                   booking={booking}
                   busy={busyId === booking.id}
                   onCheck={(check) =>
-                    void act(booking.id, () => adminApi.checkPayment(token, booking.id, check), check.decision === 'accept' ? 'Could not confirm the booking' : 'Could not send the answer')
+                    void act(booking.id, () => adminApi.checkPayment(token, booking.id, check), check.decision === 'accept' ? 'Could not confirm the booking' : 'Could not send the answer', check.decision === 'accept' ? 'Payment received: the booking is confirmed' : 'The guest is told the payment was not found')
                   }
                 />
 
@@ -255,7 +255,7 @@ export default function BookingsView({ pendingCount, toCheckCount }: { pendingCo
                         <input type="email" inputMode="email" maxLength={LIMITS.email} value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} className="admin-field" />
                       </EditField>
                       <EditField label="Guests">
-                        <input required type="number" inputMode="numeric" min={1} max={GUESTS_MAX} step={1} value={draft.guests} onChange={(e) => setDraft({ ...draft, guests: e.target.value })} className="admin-field" />
+                        <input required inputMode="numeric" autoComplete="off" maxLength={5} value={draft.guests} onFocus={(e) => e.currentTarget.select()} onChange={(e) => setDraft({ ...draft, guests: e.target.value })} className="admin-field" />
                       </EditField>
                     </div>
                     <EditField label="Note">

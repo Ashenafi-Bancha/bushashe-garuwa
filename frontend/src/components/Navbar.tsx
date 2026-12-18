@@ -38,7 +38,8 @@ type GroupKey = keyof typeof groups;
  * header lies on the picture instead of being a strip of its own. The other
  * pages open with their words on the left, so they keep the plain header.
  */
-const hasPhotoHero = (path: string) => path === '/preview/hero';
+const hasPhotoHero = (path: string) =>
+  path === '/' || path === '/preview/hero' || /^\/(discover|heritage|experiences|events|stay|vip|meeting-hall|dine|gallery|visit|contact|about|family-history)(\/|$)/.test(path);
 
 /* ── Line icons, one per page ── */
 const paths: Record<PageKey, ReactNode> = {
@@ -126,7 +127,7 @@ export default function Navbar() {
     <Link
       key={key}
       to={routes[key]}
-      className={`px-2.5 xl:px-4 py-2 rounded-full text-[14px] font-semibold whitespace-nowrap transition-colors duration-300 ${linkTone(isActive(routes[key]))}`}
+      className={`px-2 xl:px-4 py-2 rounded-full text-[13px] xl:text-[14px] font-semibold whitespace-nowrap transition-colors duration-300 ${linkTone(isActive(routes[key]))}`}
     >
       {t.nav.links[key]}
     </Link>
@@ -139,7 +140,7 @@ export default function Navbar() {
         aria-expanded={panel === g}
         aria-haspopup="true"
         onClick={() => setPanel(panel === g ? null : g)}
-        className={`hit-slim flex items-center gap-1.5 px-2.5 xl:px-4 py-2 rounded-full text-[14px] font-semibold whitespace-nowrap transition-colors duration-300 ${linkTone(groupActive(g))}`}
+        className={`hit-slim flex items-center gap-1 xl:gap-1.5 px-2 xl:px-4 py-2 rounded-full text-[13px] xl:text-[14px] font-semibold whitespace-nowrap transition-colors duration-300 ${linkTone(groupActive(g))}`}
       >
         {t.nav.links[g]}
         <svg viewBox="0 0 24 24" className={`w-3.5 h-3.5 transition-transform duration-300 ${panel === g ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -197,15 +198,15 @@ export default function Navbar() {
     <>
       {/* part of the page, not a separate bar: on a photograph just the words;
           otherwise the page's own paper colour, edge to edge, no border or shadow */}
-      <header className={`fixed top-0 inset-x-0 z-50 transition-colors duration-500 ${onPhoto ? 'bg-transparent' : 'bg-[#FAF7F0]'}`}>
-        <div className="mx-auto max-w-screen-xl h-16 sm:h-[72px] px-4 sm:px-8 flex items-center justify-between gap-3">
+      <header className={`site-header fixed top-0 inset-x-0 z-50 transition-colors duration-500 ${onPhoto ? 'is-on-photo' : 'bg-[#FAF7F0]'}`}>
+        <div className="mx-auto max-w-screen-xl h-16 sm:h-[72px] px-4 sm:px-8 flex items-center justify-between gap-1.5 sm:gap-3">
           <Link to="/" className="flex items-center gap-2.5 flex-shrink-0 group" aria-label={t.nav.homeAria}>
             <img
               src={logo}
               alt="Bushaashe Garuwa"
               className="w-10 h-10 sm:w-11 sm:h-11 rounded-full object-contain bg-white p-0.5 transition-transform duration-500 group-hover:scale-105"
             />
-            <span className="brand-wordmark text-[19px] max-[379px]:text-[17px] sm:text-[21px] leading-none whitespace-nowrap text-[#24603B]">Bushaashe Garuwa</span>
+            <span className={`brand-wordmark text-[19px] max-[400px]:text-[17px] max-[379px]:text-[15.5px] sm:text-[21px] leading-none whitespace-nowrap transition-colors duration-500 ${onPhoto ? 'text-white' : 'text-[#24603B]'}`}>Bushaashe Garuwa</span>
           </Link>
 
           {/* computers: every way in, right in the bar */}

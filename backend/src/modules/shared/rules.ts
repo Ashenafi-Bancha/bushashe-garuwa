@@ -46,6 +46,10 @@ export const LIMITS = {
 /** Guests in one booking, and places at one event */
 export const GUESTS_MAX = 200;
 export const CAPACITY_MAX = 5000;
+/** Visitors in one visit request: a family, a school, a whole congregation */
+export const VISITORS_MAX = 5000;
+/** The ranges the visit form offered before it took a number: old requests still hold them */
+export const OLD_GROUP_SIZES: readonly string[] = ['3–5', '6–10', '11–20', '21–50', '50+'];
 /** How far ahead a visit can be asked for */
 export const VISIT_DAYS_AHEAD = 730;
 

@@ -128,6 +128,52 @@ const page: DeepPartial<Dictionary> = {
       // EN: Stay
       "Takettaa",
     ],
+    day: {
+      // EN: A day at Bushaashe Garuwa
+      title: "",
+      scenes: {
+        gate: {
+          // EN: 08:00
+          time: "",
+          // EN: The gate opens
+          title: "",
+          // EN: A stone path leads past the flowers and the rock fountain to the great traditional house.
+          text: "",
+        },
+        animals: {
+          // EN: Morning
+          time: "",
+          // EN: Out on the lawn
+          title: "",
+          // EN: Horses in brass and red tassels, the small zoo, the fish pond, and the crocodiles safe behind their wall.
+          text: "",
+        },
+        table: {
+          // EN: Midday
+          time: "",
+          // EN: The Wolaita table
+          title: "",
+          // EN: Enset, beans and greens in woven baskets. Pick vegetables from the garden and cook them here, if you like.
+          text: "",
+        },
+        shade: {
+          // EN: Afternoon
+          time: "",
+          // EN: Under the great tree
+          title: "",
+          // EN: Sit in the shade, hear the stories of the family, and see the tools of Wolaita life in the cultural houses.
+          text: "",
+        },
+        evening: {
+          // EN: Evening
+          time: "",
+          // EN: Around one table
+          title: "",
+          // EN: Twice a month the houses stay open for food, coffee and stories. Evening events are by reservation.
+          text: "",
+        },
+      },
+    },
     facts: {
       items: [
         {

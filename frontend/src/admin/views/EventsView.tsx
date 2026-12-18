@@ -6,6 +6,7 @@ import { useAdminSession } from '../auth/AdminSession';
 import EventForm, { emptyEvent } from '../components/EventForm';
 import { Icon } from '../components/icons';
 import { Notice, formatDate } from '../components/ui';
+import { done } from '../components/Toaster';
 
 /** Events staff manage: the cultural food evenings and everything else. */
 export default function EventsView() {
@@ -36,6 +37,7 @@ export default function EventsView() {
     if (!editing) return;
     if (editing.id === null) await adminApi.createEvent(token, values);
     else await adminApi.updateEvent(token, editing.id, values);
+    done(editing.id === null ? 'Event added' : 'Event saved');
     setEditing(null);
     await refresh();
   };
@@ -45,6 +47,7 @@ export default function EventsView() {
     setBusyId(event.id);
     try {
       await adminApi.deleteEvent(token, event.id);
+      done('Event deleted');
       await refresh();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not remove the event');
@@ -58,6 +61,7 @@ export default function EventsView() {
     try {
       const { id: _id, createdAt: _c, updatedAt: _u, placesLeft: _p, ...current } = event;
       await adminApi.updateEvent(token, event.id, { ...current, ...change });
+      done('Event saved');
       await refresh();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not save the change');

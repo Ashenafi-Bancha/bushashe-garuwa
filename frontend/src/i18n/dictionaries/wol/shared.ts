@@ -89,6 +89,26 @@ const page: DeepPartial<Dictionary> = {
       // EN: Please check the fields marked in red.
       fixFields: "",
     },
+    // EN: One fewer
+    fewer: "",
+    // EN: One more
+    more: "",
+    success: {
+      // EN: Back to the home page
+      home: "",
+      // EN: See the events
+      events: "",
+      // EN: Discover the place
+      discover: "",
+      // EN: See my booking
+      myBooking: "",
+      // EN: Send another message
+      anotherMessage: "",
+      // EN: Send another request
+      anotherRequest: "",
+      // EN: Reserve more places
+      anotherBooking: "",
+    },
     // EN: Photo coming soon
     photoComingSoon: "Misilee matan Yees",
     // EN: Location

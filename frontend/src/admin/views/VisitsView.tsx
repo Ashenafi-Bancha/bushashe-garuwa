@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { GUESTS_MAX, LIMITS, checkEmail, checkName, checkPhone, checkText, checkWholeNumber, isRealDate } from '../../lib/rules';
+import { LIMITS, OLD_GROUP_SIZES, VISITORS_MAX, checkEmail, checkName, checkPhone, checkText, checkWholeNumber, isRealDate } from '../../lib/rules';
 import { adminApi } from '../api/adminClient';
 import { STATUS_LABELS, type RequestStatus, type VisitRequest } from '../api/types';
 import { useAdminSession } from '../auth/AdminSession';
@@ -23,7 +23,6 @@ import {
   whenLabel,
 } from '../components/ui';
 
-const GROUP_SIZES = ['1', '2', '3–5', '6–10', '11–20', '21–50', '50+'];
 type Draft = { id: number; name: string; phone: string; email: string; date: string; visitors: string; message: string };
 type StatusFilter = RequestStatus | 'all';
 
@@ -58,22 +57,24 @@ export default function VisitsView({ newCount }: { newCount?: number }) {
     e.preventDefault();
     if (!draft) return;
     // the same rules as the API (src/lib/rules.ts)
+    const guests = checkWholeNumber(draft.visitors, 1, VISITORS_MAX);
     const problem = firstProblem([
       ['Name', checkName(draft.name)],
       ['Phone', checkPhone(draft.phone)],
       ['Email', checkEmail(draft.email, false)],
       ['Visit date', draft.date === '' ? 'required' : isRealDate(draft.date) ? null : 'date'],
+      ['Guests', OLD_GROUP_SIZES.includes(draft.visitors) ? null : guests && { problem: guests, min: 1, max: VISITORS_MAX }],
       ['Note', checkText(draft.message, LIMITS.visitMessage, false) && { problem: 'tooLong', max: LIMITS.visitMessage }],
     ]);
     setFormError(problem);
     if (problem) return;
     const { id, ...values } = draft;
-    if (await act(id, () => adminApi.updateVisit(token, id, values), 'Could not save the changes')) setDraft(null);
+    if (await act(id, () => adminApi.updateVisit(token, id, values), 'Could not save the changes', 'Visit request saved')) setDraft(null);
   };
 
   const remove = (visit: VisitRequest) => {
     if (!confirm(`Delete the visit request from ${visit.name}? This cannot be undone.`)) return;
-    void act(visit.id, () => adminApi.deleteVisit(token, visit.id), 'Could not delete the request');
+    void act(visit.id, () => adminApi.deleteVisit(token, visit.id), 'Could not delete the request', 'Visit request deleted');
   };
 
   const nothing = query
@@ -172,11 +173,8 @@ export default function VisitsView({ newCount }: { newCount?: number }) {
                         <input required type="date" value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} className="admin-field" />
                       </EditField>
                       <EditField label="Guests">
-                        <select value={draft.visitors} onChange={(e) => setDraft({ ...draft, visitors: e.target.value })} className="admin-field">
-                          {GROUP_SIZES.map((size) => (
-                            <option key={size} value={size}>{size}</option>
-                          ))}
-                        </select>
+                        <input required inputMode="numeric" autoComplete="off" maxLength={5} value={draft.visitors} onFocus={(e) => e.currentTarget.select()} onChange={(e) => setDraft({ ...draft, visitors: e.target.value })} className="admin-field" />
+                        {OLD_GROUP_SIZES.includes(draft.visitors) && <p className="text-[12px] text-[var(--a-faint)] mt-1">Asked as a range. Write the exact number when you know it.</p>}
                       </EditField>
                     </div>
                     <EditField label="Note">

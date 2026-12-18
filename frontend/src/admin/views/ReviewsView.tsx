@@ -8,6 +8,7 @@ import Avatar, { timeAgo } from '../components/Avatar';
 import { Icon } from '../components/icons';
 import Sheet from '../components/Sheet';
 import { IconActions, ListSkeleton, Notice, Segmented, firstProblem } from '../components/ui';
+import { done } from '../components/Toaster';
 
 type Lang = 'en' | 'am' | 'wol';
 const LANGS: { value: Lang; label: string }[] = [
@@ -87,6 +88,7 @@ export default function ReviewsView() {
     try {
       if (editing.id === null) await adminApi.addReview(token, editing.draft);
       else await adminApi.updateReview(token, editing.id, editing.draft);
+      done(editing.id === null ? 'Review added' : 'Review saved');
       setEditing(null);
       await load();
     } catch (err) {
@@ -105,6 +107,7 @@ export default function ReviewsView() {
         rating: review.rating,
         published: !review.published,
       });
+      done(review.published ? 'Taken off the website' : 'Shown on the website');
       await load();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not change the review');
@@ -115,6 +118,7 @@ export default function ReviewsView() {
     if (!confirm(`Remove the review from ${review.name}?`)) return;
     try {
       await adminApi.deleteReview(token, review.id);
+      done('Review removed');
       await load();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not remove the review');

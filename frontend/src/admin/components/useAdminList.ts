@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError } from '../../lib/api';
 import type { Page } from '../api/types';
+import { done } from './Toaster';
 
 /**
  * Loads one page of a staff list and keeps it in step with status changes,
@@ -43,6 +44,7 @@ export function useAdminList<T extends { id: number; status: S }, S extends stri
       setData((current) =>
         current ? { ...current, items: current.items.map((item) => (item.id === id ? updated : item)) } : current,
       );
+      done('Status changed');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not change the status');
     } finally {
@@ -51,14 +53,15 @@ export function useAdminList<T extends { id: number; status: S }, S extends stri
   };
 
   /**
-   * Runs an edit or a deletion on one row, then loads the list again.
+   * Runs an edit or a deletion on one row, says so (`succeeded`), then loads the list again.
    * Returns true when it went through, so a form knows it may close.
    */
-  const act = async (id: number, action: () => Promise<unknown>, failed: string): Promise<boolean> => {
+  const act = async (id: number, action: () => Promise<unknown>, failed: string, succeeded: string): Promise<boolean> => {
     setBusyId(id);
     setError('');
     try {
       await action();
+      done(succeeded);
       await refresh();
       return true;
     } catch (err) {

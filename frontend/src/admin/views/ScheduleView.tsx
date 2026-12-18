@@ -6,6 +6,7 @@ import { useAdminSession } from '../auth/AdminSession';
 import Avatar from '../components/Avatar';
 import { Icon } from '../components/icons';
 import { ContactActions, Fact, ListSkeleton, Notice, StatusSelect, whatsappNumber } from '../components/ui';
+import { done } from '../components/Toaster';
 
 const DAYS = 14;
 
@@ -145,6 +146,7 @@ export default function ScheduleView() {
     setBusyId(visit.id);
     try {
       await adminApi.setVisitStatus(token, visit.id, status);
+      done('Status changed');
       await load();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not change the status');

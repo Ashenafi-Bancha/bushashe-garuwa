@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { photos, picture } from '../assets/photos';
 import Photo from '../components/Photo';
@@ -25,7 +24,6 @@ const experiences: { id: keyof Dictionary['experiences']['items']; img?: string;
 export default function Experiences() {
   const { t } = useI18n();
   const x = t.experiences;
-  const [selected, setSelected] = useState<number | null>(null);
 
   return (
     <main>
@@ -54,23 +52,15 @@ export default function Experiences() {
                   </div>
                   <p className="text-[#18201B]/60 font-sans text-sm leading-relaxed mb-4">{wol(exp.desc)}</p>
 
-                  <button
-                    onClick={() => setSelected(selected === i ? null : i)}
-                    className="text-[#18201B]/60 text-xs font-sans tracking-wide flex items-center gap-1 mb-4 hover:text-[#18201B] transition-colors"
-                  >
-                    {selected === i ? x.hideDetails : x.showIncluded}
-                  </button>
-
-                  {selected === i && (
-                    <ul className="mb-5 space-y-2">
-                      {exp.includes.map((item, j) => (
-                        <li key={j} className="flex items-start gap-3 text-sm font-sans text-[#18201B]/65">
-                          <div className="w-1 h-1 bg-[#9C6B17] mt-2 flex-shrink-0"/>
-                          {item}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+                  <h3 className="text-xs font-bold tracking-[0.12em] uppercase text-[#9C6B17] mb-2.5">{x.showIncluded}</h3>
+                  <ul className="mb-5 grid sm:grid-cols-2 gap-x-6 gap-y-1.5">
+                    {exp.includes.map((item) => (
+                      <li key={item} className="flex items-start gap-2.5 text-sm text-[#18201B]/75">
+                        <svg viewBox="0 0 24 24" className="w-4 h-4 mt-0.5 flex-none text-[#24603B]" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
 
                   <div className="flex items-center justify-end gap-4 pt-4 border-t border-[#18201B]/10">
                     {soon ? (

@@ -30,7 +30,7 @@ export default function CulturalFoodDates({ events }: { events: SiteEvent[] }) {
 
   return (
     <Band tone="green" outer="py-4" className="overflow-hidden">
-        <div className="max-w-screen-xl mx-auto px-5 sm:px-8 py-10 sm:py-14 grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
+        <div className="max-w-screen-xl mx-auto px-5 sm:px-8 py-10 sm:py-14 grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
           <div data-reveal className="fade-section relative">
             <div className="img-zoom rounded-[1.75rem] overflow-hidden aspect-[4/3] lg:aspect-[4/5]">
               <img {...picture(photos.food)} alt={t.photos.food} loading="lazy" className="w-full h-full object-cover" />
@@ -42,7 +42,7 @@ export default function CulturalFoodDates({ events }: { events: SiteEvent[] }) {
             )}
           </div>
 
-          <div data-reveal className="fade-section">
+          <div data-reveal className="fade-section min-w-0">
             <span className="eyebrow eyebrow-light mb-5">{c.eyebrow}</span>
             <h2 className="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-[0.98] mb-5">{c.title}</h2>
             <p className="text-white/90 text-base sm:text-lg leading-relaxed mb-8 max-w-lg">{c.desc}</p>
@@ -56,18 +56,18 @@ export default function CulturalFoodDates({ events }: { events: SiteEvent[] }) {
                   const full = event.placesLeft === 0 || event.availability === 'full';
                   const few = event.availability === 'limited' || (event.placesLeft !== null && event.placesLeft <= 5);
                   return (
-                    <li key={event.id} className="flex items-center gap-4 rounded-2xl bg-white text-[#121915] p-3 pr-4">
+                    <li key={event.id} className="flex flex-wrap sm:flex-nowrap items-center gap-x-4 gap-y-2 rounded-2xl bg-white text-[#121915] p-3 pr-4">
                       <div className="flex-shrink-0 w-16 h-16 rounded-xl bg-[#FAF7F0] text-[#18201B] grid place-items-center text-center leading-none">
                         <div>
                           <div className="font-display text-2xl font-extrabold">{day(event.date)}</div>
                           <div className="text-[10px] font-bold mt-1 opacity-70">{month(event.date)}</div>
                         </div>
                       </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="font-bold leading-tight truncate">{eventText(event, lang).name}</div>
+                      <div className="min-w-[calc(100%-5.25rem)] sm:min-w-0 flex-1">
+                        <div className="font-bold leading-tight line-clamp-2">{eventText(event, lang).name}</div>
                         {event.time && <div className="text-[#18201B]/80 text-sm mt-1">{event.time}</div>}
                       </div>
-                      <span className={`flex-shrink-0 rounded-full px-3 py-1 text-[11px] font-bold ${
+                      <span className={`flex-shrink-0 max-sm:ml-20 max-sm:-mt-1 rounded-full px-3 py-1 text-[11px] font-bold ${
                         full ? 'bg-white text-[#18201B]/70' : few ? 'bg-[#9C6B17] text-[#121915]' : 'bg-[#C9973A] text-[#121915]'
                       }`}>
                         {placeLabel(event)}
