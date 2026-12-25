@@ -27,7 +27,7 @@ const STAMP = join(DIST, '.source-stamp');
 /** Everything the built website depends on */
 const SOURCES = ['frontend/src', 'frontend/public', 'frontend/index.html', 'frontend/vite.config.ts', 'frontend/package.json', '.figma/make/site.json', 'pnpm-lock.yaml'];
 /** Text files are compared without line endings, which differ between Windows and the host */
-const TEXT = new Set(['.ts', '.tsx', '.js', '.mjs', '.css', '.html', '.json', '.md', '.svg', '.txt', '.yaml']);
+const TEXT = new Set(['.ts', '.tsx', '.js', '.mjs', '.css', '.html', '.json', '.md', '.svg', '.txt', '.yaml', '.webmanifest']);
 
 function files(path) {
   if (!existsSync(path)) return [];
