@@ -23,6 +23,8 @@ export function smtpMailer(env: Env): Mailer {
     port: env.SMTP_PORT,
     secure: env.SMTP_SECURE,
     auth: env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASS } : undefined,
+    // give up on a silent line sooner, so the next try can begin
+    connectionTimeout: 20_000,
   });
   return {
     async send(email) {
@@ -35,6 +37,35 @@ export function smtpMailer(env: Env): Mailer {
         text: email.text,
       });
       logger.info('mail: sent', { kind: email.kind, to: email.to });
+    },
+  };
+}
+
+/** The line was the trouble, or the mail server asked to come back later: worth another try */
+function passing(err: unknown): boolean {
+  const { code, responseCode } = (err ?? {}) as { code?: string; responseCode?: number };
+  if (responseCode !== undefined) return responseCode >= 400 && responseCode < 500;
+  return ['ETIMEDOUT', 'ECONNECTION', 'ECONNRESET', 'ECONNREFUSED', 'ESOCKET', 'EDNS', 'ENOTFOUND', 'EAI_AGAIN'].includes(code ?? '');
+}
+
+/**
+ * Tries an email again when the connection to the mail server failed, so a guest's
+ * confirmation is not lost to a bad moment: after 15 seconds, a minute and five
+ * minutes. A refusal (a wrong address, a wrong password) is not repeated.
+ */
+export function withRetries(mailer: Mailer, waits: number[] = [15_000, 60_000, 300_000]): Mailer {
+  return {
+    async send(email) {
+      for (let tries = 0; ; tries += 1) {
+        try {
+          return await mailer.send(email);
+        } catch (err) {
+          const wait = waits[tries];
+          if (wait === undefined || !passing(err)) throw err;
+          logger.warn('mail: trying again soon', { kind: email.kind, tries: tries + 1, error: String(err) });
+          await new Promise((resolve) => setTimeout(resolve, wait).unref());
+        }
+      }
     },
   };
 }
@@ -68,5 +99,5 @@ export function memoryMailer(): Mailer & { sent: Email[] } {
 
 export function mailerFor(env: Env): Mailer {
   logger.info(env.SMTP_HOST ? `mail: sending through ${env.SMTP_HOST} as ${env.MAIL_FROM}` : 'mail: no SMTP_HOST, so emails are saved to the outbox');
-  return env.SMTP_HOST ? smtpMailer(env) : outboxMailer(env.MAIL_OUTBOX);
+  return env.SMTP_HOST ? withRetries(smtpMailer(env)) : outboxMailer(env.MAIL_OUTBOX);
 }
