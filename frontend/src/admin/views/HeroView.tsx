@@ -7,6 +7,8 @@ import type { MediaImage } from '../api/types';
 import PhotoForm, { type PhotoFormValues } from '../components/PhotoForm';
 import { Icon } from '../components/icons';
 import { Notice } from '../components/ui';
+import { ask } from '../components/Confirm';
+import { useFormScreen } from '../components/usePhone';
 import { useMediaLibrary } from '../media/useMediaLibrary';
 
 const TAG = 'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold';
@@ -19,6 +21,8 @@ export default function HeroView() {
   const library = useMediaLibrary();
   const [editing, setEditing] = useState<Editing | null>(null);
   const [status, setStatus] = useState('');
+
+  useFormScreen(editing !== null, () => setEditing(null));
 
   const inSlot = (slot: HeroSlot) => library.items.filter((item) => item.kind === 'hero' && item.slot === slot);
 
@@ -36,12 +40,12 @@ export default function HeroView() {
     setEditing(null);
   };
 
-  const remove = (slot: HeroSlot, photo: MediaImage) => {
+  const remove = async (slot: HeroSlot, photo: MediaImage) => {
     const slides = SLIDE_SLOTS.includes(slot);
     const question = slides
       ? `Remove the slide "${photo.translations.en.title || 'without a heading'}"? This cannot be undone.`
       : `Go back to the built-in photo on the ${HERO_SLOTS[slot].label} page? Your photo is removed, and this cannot be undone.`;
-    if (!confirm(question)) return;
+    if (!(await ask({ title: 'Take this photo off?', text: question, action: 'Take it off' }))) return;
     setStatus('');
     void library.remove(photo.id);
   };
@@ -76,7 +80,7 @@ export default function HeroView() {
         <p className="text-[var(--a-muted)] text-sm max-w-2xl">
           Each page opens with one large photograph. Put your own in its place, with a heading, or go back to the built-in one at any time.
         </p>
-        <button type="button" onClick={library.refresh} aria-label="Refresh" title="Refresh" className="admin-icon-btn bordered !w-10 !h-10 ml-auto">
+        <button type="button" onClick={library.refresh} aria-label="Refresh" title="Refresh" className="max-lg:!hidden admin-icon-btn bordered !w-10 !h-10 ml-auto">
           <Icon name="refresh" className="w-4 h-4" />
         </button>
       </div>
@@ -96,14 +100,14 @@ export default function HeroView() {
           return (
             <li
               key={slot}
-              className={`admin-card !p-0 overflow-hidden flex flex-col ${slides ? 'sm:col-span-2 xl:col-span-3' : ''}`}
+              className={`admin-card !p-0 overflow-hidden flex flex-col ${slides ? 'sm:col-span-2 xl:col-span-3' : 'admin-page-photo'}`}
             >
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 pt-4">
                 <h2 className="text-[15px] font-semibold text-[var(--a-ink)] leading-tight">{label}</h2>
-                <span className={`${TAG} ${live.length ? 'bg-[#24603B]/12 text-[#1B4A2D]' : 'bg-[#18201B]/8 text-[var(--a-muted)]'}`}>
+                <span className={`${TAG} ${slides || live.length ? '' : 'max-sm:!hidden'} ${live.length ? 'bg-[#24603B]/12 text-[#1B4A2D]' : 'bg-[#18201B]/8 text-[var(--a-muted)]'}`}>
                   {live.length ? (slides ? `${live.length} of your slides` : 'Your photo') : slides ? `${builtIn.length} built-in slides` : 'Built-in photo'}
                 </span>
-                <a href={path} target="_blank" rel="noreferrer" className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-[var(--a-faint)] hover:text-[var(--a-brand)]">
+                <a href={path} target="_blank" rel="noreferrer" className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-[var(--a-muted)] hover:text-[var(--a-brand)]">
                   See the page
                   <Icon name="external" className="w-3.5 h-3.5" />
                 </a>
@@ -112,7 +116,7 @@ export default function HeroView() {
               {slides ? (
                 // the home page turns through its photos
                 <div className="p-4">
-                  <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+                  <ul className="admin-strip sm:grid sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
                     {live.length > 0
                       ? live.map((photo) => (
                           <li key={photo.id} className="rounded-xl overflow-hidden border border-[var(--a-border)]">
@@ -195,7 +199,7 @@ export default function HeroView() {
               {unfinished.map((photo) => (
                 <div key={photo.id} className="flex flex-wrap items-center gap-2 border-t border-[var(--a-border)] bg-[#9C6B17]/6 px-4 py-3">
                   <img src={mediaUrl(photo.id)} alt="" loading="lazy" className="w-12 h-9 rounded-md object-cover" />
-                  <span className="text-xs text-[#8c4227] font-semibold flex-1 min-w-[8rem]">Not on the website yet: it needs a heading.</span>
+                  <span className="text-xs text-[#7A5210] font-semibold flex-1 min-w-[8rem]">Not on the website yet: it needs a heading.</span>
                   <button type="button" onClick={() => start(slot, photo)} className="inline-flex admin-btn-quiet !py-1.5">
                     Finish
                   </button>

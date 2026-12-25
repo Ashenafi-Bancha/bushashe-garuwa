@@ -3,6 +3,7 @@ import { ApiError } from '../../lib/api';
 import { adminApi } from '../api/adminClient';
 import type { GalleryCategory, MediaImage, SaveMediaInput } from '../api/types';
 import { useAdminSession } from '../auth/AdminSession';
+import { useRefresh } from '../components/usePhone';
 import type { PreparedImage } from './prepareImage';
 
 /** Where a new photo goes: the gallery, or the top of one page */
@@ -34,6 +35,7 @@ export function useMediaLibrary() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+  useRefresh(refresh);
 
   /** Sends the photograph, then its heading: it only shows on the website once both are in */
   const add = async (place: MediaPlace, image: PreparedImage, details: SaveMediaInput) => {

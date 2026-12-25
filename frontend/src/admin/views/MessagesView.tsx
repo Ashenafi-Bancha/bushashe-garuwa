@@ -1,16 +1,19 @@
 import { useState } from 'react';
 import { adminApi } from '../api/adminClient';
-import { STATUS_LABELS, type ContactMessage, type RequestStatus } from '../api/types';
+import { STATUSES, STATUS_LABELS, type ContactMessage, type RequestStatus } from '../api/types';
 import { useAdminSession } from '../auth/AdminSession';
 import Avatar, { timeAgo } from '../components/Avatar';
+import { ask } from '../components/Confirm';
+import { RequestRow, RequestRows, RequestSheet } from '../components/Requests';
 import { useAdminList } from '../components/useAdminList';
-import { ContactActions, Fact, FilterChips, IconActions, ListSkeleton, Notice, Pager, SearchBox, StatusSelect, useDebounced } from '../components/ui';
+import { usePhone } from '../components/usePhone';
+import { ContactActions, EmptyState, Fact, FilterChips, IconActions, ListSkeleton, Notice, Pager, SearchBox, StatusPill, StatusSelect, useDebounced } from '../components/ui';
 
 type StatusFilter = RequestStatus | 'all';
 const LANGUAGES: Record<string, string> = { en: 'English', am: 'Amharic', wol: 'Wolaytta' };
 
 /** Messages sent from the Contact page. */
-export default function MessagesView({ newCount }: { newCount?: number }) {
+export default function MessagesView({ newCount, focus }: { newCount?: number; /** a message to open at once (phones), chosen on Home */ focus?: number }) {
   const { token } = useAdminSession();
   const [status, setStatus] = useState<StatusFilter>('all');
   const [search, setSearch] = useState('');
@@ -21,10 +24,15 @@ export default function MessagesView({ newCount }: { newCount?: number }) {
     [query, status],
   );
 
-  const remove = (message: ContactMessage) => {
-    if (!confirm(`Delete the message from ${message.name}? This cannot be undone.`)) return;
+  const remove = async (message: ContactMessage) => {
+    if (!(await ask({ title: `Delete the message from ${message.name}?` }))) return;
     void act(message.id, () => adminApi.deleteMessage(token, message.id), 'Could not delete the message', 'Message deleted');
   };
+
+  // phones: the message whose sheet is open
+  const phone = usePhone();
+  const [openId, setOpenId] = useState<number | null>(focus ?? null);
+  const opened = phone ? data?.items.find((message) => message.id === openId) : undefined;
 
   const nothing = query ? `Nothing matches "${query}".` : status !== 'all' ? `No ${STATUS_LABELS[status].toLowerCase()} messages.` : 'No messages yet.';
 
@@ -36,7 +44,7 @@ export default function MessagesView({ newCount }: { newCount?: number }) {
           setPage(1);
           setSearch(value);
         }}
-        placeholder="Search by name, email, phone or words in the message"
+        placeholder="Name, email, phone or words"
       />
       <FilterChips<StatusFilter>
         options={[
@@ -55,10 +63,26 @@ export default function MessagesView({ newCount }: { newCount?: number }) {
 
       {error && <Notice kind="error">{error}</Notice>}
       {loading && !data && <ListSkeleton />}
-      {data?.total === 0 && !error && <Notice>{nothing}</Notice>}
+      {data?.total === 0 && !error && <EmptyState icon="messages" title={nothing}>{!query && status === 'all' ? 'Messages from the Contact page appear here.' : undefined}</EmptyState>}
 
       {data && data.total > 0 && (
         <>
+          {phone ? (
+            <RequestRows>
+              {data.items.map((message) => (
+                <RequestRow
+                  key={message.id}
+                  name={message.name}
+                  email={message.email}
+                  at={message.createdAt}
+                  isNew={message.status === 'new'}
+                  words={message.message}
+                  state={message.status !== 'new' && <StatusPill status={message.status} />}
+                  onOpen={() => setOpenId(message.id)}
+                />
+              ))}
+            </RequestRows>
+          ) : (
           <ul className="grid grid-cols-1 xl:grid-cols-2 gap-3 items-start">
             {data.items.map((message) => (
               <li key={message.id} className={`admin-card !p-4 sm:!p-5 ${message.status === 'new' ? 'admin-card-new' : ''}`}>
@@ -86,8 +110,33 @@ export default function MessagesView({ newCount }: { newCount?: number }) {
               </li>
             ))}
           </ul>
+          )}
           <Pager page={page} pageSize={data.pageSize} total={data.total} onPage={setPage} />
         </>
+      )}
+
+      {opened && (
+        <RequestSheet<RequestStatus>
+          open
+          onClose={() => setOpenId(null)}
+          title="Message"
+          name={opened.name}
+          email={opened.email}
+          phone={opened.phone}
+          sub={`Sent ${timeAgo(opened.createdAt)}`}
+          subject="Re: your message to Bushaashe Garuwa"
+          words={opened.message}
+          facts={[
+            { icon: 'mail', label: 'Email', value: opened.email },
+            ...(opened.phone ? [{ icon: 'phone' as const, label: 'Phone', value: opened.phone }] : []),
+            { icon: 'text', label: 'Language', value: LANGUAGES[opened.language] ?? opened.language },
+          ]}
+          status={opened.status}
+          statuses={STATUSES.map((value) => ({ value, label: STATUS_LABELS[value] }))}
+          onStatus={(next) => void changeStatus(opened.id, next)}
+          busy={busyId === opened.id}
+          onDelete={() => void remove(opened)}
+        />
       )}
     </div>
   );

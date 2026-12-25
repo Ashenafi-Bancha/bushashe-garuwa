@@ -7,7 +7,8 @@ import { useAdminSession } from '../auth/AdminSession';
 import Avatar from '../components/Avatar';
 import { Icon } from '../components/icons';
 import PasswordForm from '../components/PasswordForm';
-import { InstallCard, Notice, firstProblem } from '../components/ui';
+import { InstallCard } from '../components/InstallPrompt';
+import { Notice, firstProblem } from '../components/ui';
 import type { StaffApp } from '../pwa';
 
 /** My account: one's own name and password, the app, and signing out. */
@@ -68,18 +69,18 @@ export default function AccountView({ app }: { app: StaffApp }) {
       {/* the password */}
       <section className="admin-card">
         <div className="flex items-center gap-3 mb-4">
-          <span className="grid place-items-center w-10 h-10 rounded-xl bg-[var(--a-brand-soft)] text-[var(--a-brand)]">
+          <span className="grid place-items-center w-10 h-10 rounded-xl bg-[var(--a-brand-soft)] text-[var(--a-brand)] flex-shrink-0">
             <Icon name="key" />
           </span>
           <div>
-            <h3 className="font-display text-lg font-bold text-[var(--a-ink)]">Password</h3>
+            <h3 className="text-[17px] font-bold text-[var(--a-ink)]">Password</h3>
             <p className="text-[var(--a-muted)] text-sm">Changing it signs you out on your other phones and computers.</p>
           </div>
         </div>
         <PasswordForm />
       </section>
 
-      <InstallCard canInstall={app.canInstall} appleHint={app.appleHint} onInstall={app.install} />
+      <InstallCard app={app} />
 
       <button type="button" onClick={signOut} className="w-full admin-card flex items-center justify-center gap-2 !py-4 text-[#C62828] font-bold hover:bg-[#C62828]/5 transition-colors">
         <Icon name="signOut" className="w-5 h-5" />

@@ -60,7 +60,8 @@ export function createContainer(env: Env, db: Database, options: { mailer?: Mail
 
   const guards: Guards = {
     form: [rateLimit({ max: env.FORM_RATE_LIMIT, windowMs: 15 * MINUTE })],
-    admin: [rateLimit({ max: 240, windowMs: 5 * MINUTE }), requireAdmin(services.staff)],
+    // staff at one desk share an address, so this is generous; without a sign-in nothing answers anyway
+    admin: [rateLimit({ max: 1200, windowMs: 5 * MINUTE }), requireAdmin(services.staff)],
     signIn: [rateLimit({ max: env.NODE_ENV === 'test' ? 1000 : 10, windowMs: 15 * MINUTE })],
   };
 

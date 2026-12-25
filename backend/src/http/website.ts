@@ -59,7 +59,9 @@ export function website(folder: string) {
       html = html
         .replace('href="/manifest.webmanifest"', 'href="/admin.webmanifest"')
         .replace('href="/apple-touch-icon.png"', 'href="/staff/apple-touch-icon.png"')
-        .replace('</head>', '    <meta name="apple-mobile-web-app-capable" content="yes">\n    <meta name="apple-mobile-web-app-title" content="BG Staff">\n  </head>');
+        // the app reaches behind the phone's clock and home bar
+        .replace('initial-scale=1.0"', 'initial-scale=1.0, viewport-fit=cover"')
+        .replace('</head>', '    <meta name="apple-mobile-web-app-capable" content="yes">\n    <meta name="apple-mobile-web-app-title" content="BG Staff">\n    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n  </head>');
     }
     res.status(answer.status).type('html').send(html);
   });

@@ -24,7 +24,7 @@ export const emptyEvent = (): SaveEventInput => ({
 });
 
 const field = 'admin-field';
-const label = 'block text-xs font-semibold text-[var(--a-muted)] tracking-wider uppercase mb-2';
+const label = 'block text-[13px] font-semibold text-[var(--a-muted)] mb-1.5';
 
 /** Add or change one event, with its words in each language. */
 export default function EventForm({
@@ -106,7 +106,7 @@ export default function EventForm({
             <label className={label} htmlFor="event-category">Kind of event</label>
             <select id="event-category" value={values.category} onChange={(e) => set({ category: e.target.value as SaveEventInput['category'] })} className={field}>
               {CATEGORIES.map((c) => (
-                <option key={c} value={c}>{c}</option>
+                <option key={c} value={c}>{c.charAt(0).toUpperCase() + c.slice(1)}</option>
               ))}
             </select>
           </div>

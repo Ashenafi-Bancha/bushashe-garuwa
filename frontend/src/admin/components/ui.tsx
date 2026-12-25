@@ -1,8 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import type { Found } from '../../lib/formCheck';
 import { englishProblem } from '../../lib/rules';
 import { BOOKING_STATUSES, BOOKING_STATUS_LABELS, STATUSES, STATUS_LABELS, type BookingStatus, type RequestStatus } from '../api/types';
 import { Icon, type IconName } from './icons';
+import { usePhone } from './usePhone';
 
 /** Small building blocks shared by the admin views. */
 
@@ -93,6 +95,10 @@ const BOOKING_STATUS_STYLES: Record<BookingStatus, string> = {
   cancelled: 'bg-[#EFEDE6] text-[#66706A]',
 };
 
+export function BookingPill({ status }: { status: BookingStatus }) {
+  return <span className={`inline-block rounded-full px-2.5 py-1 text-[12px] font-semibold ${BOOKING_STATUS_STYLES[status]}`}>{BOOKING_STATUS_LABELS[status]}</span>;
+}
+
 /** Bookings move pending → confirmed → came, or are cancelled (which frees the places) */
 export function BookingStatusSelect({
   status,
@@ -133,12 +139,14 @@ export function Pager({
 }) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   if (total === 0) return null;
+  // everything fits: how many there are is enough
+  if (pages === 1) return <p className="text-center sm:text-left text-[var(--a-muted)] text-[13px] pt-2">{total} in total</p>;
   return (
-    <div className="flex items-center justify-between gap-4 pt-4">
-      <span className="text-[var(--a-muted)] text-[13px]">
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+      <span className="text-center text-[var(--a-muted)] text-[13px]">
         {total} in total, page {page} of {pages}
       </span>
-      <div className="flex gap-2">
+      <div className="grid grid-cols-2 sm:flex gap-2">
         <button type="button" onClick={() => onPage(page - 1)} disabled={page <= 1} className="inline-flex admin-btn-quiet">
           Previous
         </button>
@@ -172,7 +180,7 @@ export function Notice({ kind = 'info', children }: { kind?: keyof typeof NOTICE
 export const formatDateTime = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
-export const formatDate = (value: string) => new Date(value).toLocaleDateString(undefined, { dateStyle: 'full' });
+export const formatDate = (value: string) => new Date(value).toLocaleDateString('en-GB', { dateStyle: 'full' });
 
 /**
  * Search box for the staff lists. It waits until typing pauses before asking
@@ -312,24 +320,32 @@ export function ContactActions({ name, phone, email, subject, children }: { name
   );
 }
 
-/** The card that offers to install the staff app (or explains how on an iPhone) */
-export function InstallCard({ canInstall, appleHint, onInstall }: { canInstall: boolean; appleHint: boolean; onInstall: () => void }) {
-  if (!canInstall && !appleHint) return null;
+/**
+ * The main action of a section: a button in its place on a computer, and on a
+ * phone the round-ended button that floats over the lower right of the screen.
+ */
+export function AddButton({ children, onClick }: { children: ReactNode; onClick: () => void }) {
+  const phone = usePhone();
+  const button = (
+    <button type="button" onClick={onClick} className={`inline-flex admin-btn flex-shrink-0 ${phone ? 'admin-add' : ''}`}>
+      <Icon name="plus" className="w-5 h-5 sm:w-4 sm:h-4" />
+      {children}
+    </button>
+  );
+  // outside the page's own arrival movement, which would carry the button along with it
+  const root = phone ? document.querySelector('.admin-root') : null;
+  return root ? createPortal(button, root) : button;
+}
+
+/** An empty list, said kindly, with a picture of what will come here */
+export function EmptyState({ icon, title, children }: { icon: IconName; title: string; children?: ReactNode }) {
   return (
-    <div className="admin-card !p-4 sm:!p-5 flex items-center gap-3.5">
-      <img src="/staff/icon-192.png" alt="" className="w-11 h-11 rounded-xl flex-shrink-0" />
-      <div className="flex-1 min-w-0">
-        <div className="font-semibold text-[15px] text-[var(--a-ink)]">Get the staff app</div>
-        <p className="text-[var(--a-muted)] text-[13px] leading-snug mt-0.5">
-          {canInstall ? 'On your home screen, full screen, one tap away.' : 'In Safari: tap Share, then "Add to Home Screen".'}
-        </p>
-      </div>
-      {canInstall && (
-        <button type="button" onClick={onInstall} className="inline-flex admin-btn !min-h-9 !px-3.5 !text-[13px] flex-shrink-0 !w-auto">
-          <Icon name="download" className="w-4 h-4" />
-          Install
-        </button>
-      )}
+    <div className="admin-card text-center !py-12">
+      <span className="inline-grid place-items-center w-14 h-14 rounded-full bg-[var(--a-brand-soft)] text-[var(--a-brand)] mb-3.5">
+        <Icon name={icon} className="w-6 h-6" />
+      </span>
+      <p className="text-[16px] font-bold text-[var(--a-ink)]">{title}</p>
+      {children && <p className="text-[14px] text-[var(--a-muted)] leading-relaxed mt-1 max-w-[320px] mx-auto">{children}</p>}
     </div>
   );
 }
@@ -421,11 +437,11 @@ export function whenLabel(date: string): string {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const days = Math.round((day.getTime() - today.getTime()) / 86400000);
-  const short = day.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  const short = day.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   if (days === 0) return `Today · ${short}`;
   if (days === 1) return `Tomorrow · ${short}`;
   if (days > 1 && days < 7) return `In ${days} days · ${short}`;
-  return day.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  return day.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 /** Grey cards that shimmer while a list loads, in the shape of the cards to come */

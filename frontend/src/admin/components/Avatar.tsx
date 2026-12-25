@@ -7,7 +7,7 @@ const TONES = [
   'bg-[#18201B] text-white',
   'bg-[#C9973A] text-[#3A2A05]',
   'bg-[#7A5210] text-white',
-  'bg-[#8C4A2F] text-white',
+  'bg-[#1B4A2D] text-white',
 ];
 
 const toneFor = (seed: string) => {
@@ -37,5 +37,5 @@ export function timeAgo(iso: string | null): string {
   const days = Math.round(hours / 24);
   if (days === 1) return 'yesterday';
   if (days < 7) return `${days} days ago`;
-  return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }

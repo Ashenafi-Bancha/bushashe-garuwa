@@ -7,6 +7,7 @@ import Avatar from '../components/Avatar';
 import { Icon } from '../components/icons';
 import { ContactActions, Fact, ListSkeleton, Notice, StatusSelect, whatsappNumber } from '../components/ui';
 import { done } from '../components/Toaster';
+import { useRefresh } from '../components/usePhone';
 
 const DAYS = 14;
 
@@ -130,6 +131,7 @@ export default function ScheduleView() {
     }
   }, [token, from]);
   useEffect(() => void load(), [load]);
+  useRefresh(load);
 
   const byDate = useMemo(() => new Map(schedule?.days.map((d) => [d.date, d]) ?? []), [schedule]);
   const strip = Array.from({ length: DAYS }, (_, i) => addDays(from, i));
@@ -263,9 +265,9 @@ export default function ScheduleView() {
 export function TodayAgenda({ onOpen }: { onOpen: () => void }) {
   const { token } = useAdminSession();
   const [schedule, setSchedule] = useState<Schedule | null>(null);
-  useEffect(() => {
-    adminApi.schedule(token, today(), 2).then(setSchedule).catch(() => undefined);
-  }, [token]);
+  const load = useCallback(() => adminApi.schedule(token, today(), 2).then(setSchedule).catch(() => undefined), [token]);
+  useEffect(() => void load(), [load]);
+  useRefresh(load);
 
   const days = [today(), addDays(today(), 1)].map((date) => ({ date, day: schedule?.days.find((d) => d.date === date) }));
   return (

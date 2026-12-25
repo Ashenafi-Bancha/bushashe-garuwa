@@ -31,6 +31,16 @@
   ],
   "shortcuts": [
     {
+      "name": "Schedule",
+      "url": "/admin#schedule",
+      "icons": [
+        {
+          "src": "/staff/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
       "name": "Visit requests",
       "url": "/admin#visits",
       "icons": [
@@ -59,6 +69,40 @@
           "sizes": "192x192"
         }
       ]
+    }
+  ],
+  "categories": [
+    "business",
+    "productivity"
+  ],
+  "screenshots": [
+    {
+      "src": "/staff/screen-home.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "What waits for you today"
+    },
+    {
+      "src": "/staff/screen-visits.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Visit requests"
+    },
+    {
+      "src": "/staff/screen-request.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Call or write to a guest in one tap"
+    },
+    {
+      "src": "/staff/screen-computer.jpg",
+      "sizes": "1366x860",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "The staff area on a computer"
     }
   ]
 }

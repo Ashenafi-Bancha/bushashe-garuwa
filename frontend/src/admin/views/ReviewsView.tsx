@@ -7,7 +7,9 @@ import { useAdminSession } from '../auth/AdminSession';
 import Avatar, { timeAgo } from '../components/Avatar';
 import { Icon } from '../components/icons';
 import Sheet from '../components/Sheet';
-import { IconActions, ListSkeleton, Notice, Segmented, firstProblem } from '../components/ui';
+import { ask } from '../components/Confirm';
+import { useRefresh } from '../components/usePhone';
+import { AddButton, EmptyState, IconActions, ListSkeleton, Notice, Segmented, firstProblem } from '../components/ui';
 import { done } from '../components/Toaster';
 
 type Lang = 'en' | 'am' | 'wol';
@@ -54,6 +56,7 @@ export default function ReviewsView() {
     }
   }, [token]);
   useEffect(() => void load(), [load]);
+  useRefresh(load);
 
   const open = (review?: Review) => {
     setLang('en');
@@ -115,7 +118,7 @@ export default function ReviewsView() {
   };
 
   const remove = async (review: Review) => {
-    if (!confirm(`Remove the review from ${review.name}?`)) return;
+    if (!(await ask({ title: `Remove the review from ${review.name}?`, action: 'Remove' }))) return;
     try {
       await adminApi.deleteReview(token, review.id);
       done('Review removed');
@@ -131,22 +134,19 @@ export default function ReviewsView() {
 
   return (
     <div className="space-y-5 max-w-3xl">
-      <div className="admin-card flex flex-col sm:flex-row sm:items-center gap-4">
+      <div className="admin-card flex items-start sm:items-center gap-4">
         <span className="grid place-items-center w-12 h-12 rounded-2xl bg-[#C9973A]/15 text-[#B07A0E] flex-shrink-0">
           <Icon name="quote" />
         </span>
         <p className="flex-1 text-sm text-[var(--a-muted)] leading-relaxed">
           Add what guests said, with their permission. Shown reviews appear in <strong className="text-[var(--a-ink)]">What Our Guests Say</strong> on the home page{reviews ? ` (${shown} shown now)` : ''}.
         </p>
-        <button type="button" onClick={() => open()} className="admin-btn inline-flex items-center justify-center gap-2 flex-shrink-0">
-          <Icon name="plus" className="w-4 h-4" />
-          Add a review
-        </button>
+        <AddButton onClick={() => open()}>Add a review</AddButton>
       </div>
 
       {error && <Notice kind="error">{error}</Notice>}
       {!reviews && !error && <ListSkeleton rows={2} />}
-      {reviews?.length === 0 && <Notice>No reviews yet. When a guest says something kind, ask if you may share it, then add it here.</Notice>}
+      {reviews?.length === 0 && <EmptyState icon="star" title="No reviews yet">When a guest says something kind, ask if you may share it, then add it here.</EmptyState>}
 
       {reviews && reviews.length > 0 && (
         <ul className="space-y-3">

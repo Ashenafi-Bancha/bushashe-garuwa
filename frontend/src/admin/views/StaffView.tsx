@@ -7,7 +7,9 @@ import { useAdminSession } from '../auth/AdminSession';
 import Avatar, { timeAgo } from '../components/Avatar';
 import { Icon } from '../components/icons';
 import Sheet from '../components/Sheet';
-import { Notice, firstProblem } from '../components/ui';
+import { AddButton, ListSkeleton, Notice, firstProblem } from '../components/ui';
+import { ask } from '../components/Confirm';
+import { useRefresh } from '../components/usePhone';
 import { done } from '../components/Toaster';
 
 type Draft = { name: string; email: string; role: StaffRole };
@@ -40,6 +42,7 @@ export default function StaffView() {
     }
   }, [token]);
   useEffect(() => void load(), [load]);
+  useRefresh(load);
 
   const close = () => {
     setOpen(null);
@@ -78,21 +81,18 @@ export default function StaffView() {
 
   return (
     <div className="space-y-5 max-w-3xl">
-      <div className="admin-card flex flex-col sm:flex-row sm:items-center gap-4">
+      <div className="admin-card flex items-start sm:items-center gap-4">
         <span className="grid place-items-center w-12 h-12 rounded-2xl bg-[var(--a-brand-soft)] text-[var(--a-brand)] flex-shrink-0">
           <Icon name="team" />
         </span>
         <p className="flex-1 text-sm text-[var(--a-muted)] leading-relaxed">
           Each person signs in with their own email and password. <strong className="text-[var(--a-ink)]">Owners</strong> can also add and change accounts here; <strong className="text-[var(--a-ink)]">staff</strong> can do everything else.
         </p>
-        <button type="button" onClick={() => setOpen({ kind: 'add' })} className="admin-btn inline-flex items-center justify-center gap-2 flex-shrink-0">
-          <Icon name="plus" className="w-4 h-4" />
-          Add staff
-        </button>
+        <AddButton onClick={() => setOpen({ kind: 'add' })}>Add staff</AddButton>
       </div>
 
       {error && <Notice kind="error">{error}</Notice>}
-      {!members && !error && <Notice>Loading the staff accounts…</Notice>}
+      {!members && !error && <ListSkeleton rows={2} />}
 
       {members && (
         <ul className="admin-card !p-0 divide-y divide-[var(--a-border)] overflow-hidden">
@@ -174,8 +174,8 @@ export default function StaffView() {
               setOpen({ kind: 'password', member: open.member, password: temporaryPassword });
             })
           }
-          onRemove={() => {
-            if (!confirm(`Remove the account of ${open.member.name || open.member.email}? They will no longer be able to sign in.`)) return;
+          onRemove={async () => {
+            if (!(await ask({ title: `Remove the account of ${open.member.name || open.member.email}?`, text: 'They will no longer be able to sign in.', action: 'Remove' }))) return;
             void run(async () => { await adminApi.removeStaff(token, open.member.id); done('Account removed'); close(); });
           }}
         />

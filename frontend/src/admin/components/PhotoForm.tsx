@@ -11,7 +11,7 @@ const LANGS: { code: MediaLang; name: string; note?: string }[] = [
   { code: 'wol', name: 'Wolayttatto doonaa', note: 'Left empty, visitors reading Wolaytta see the English words.' },
 ];
 
-const LABEL = 'block text-xs font-bold text-[var(--a-muted)] tracking-wider uppercase mb-2';
+const LABEL = 'block text-[13px] font-semibold text-[var(--a-muted)] mb-1.5';
 
 export type PhotoFormValues = {
   /** the new photograph; left out when only the words of an existing photo change */
@@ -101,7 +101,7 @@ export default function PhotoForm({
 
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
-      <button type="button" onClick={onCancel} className="inline-flex admin-btn-quiet">
+      <button type="button" onClick={onCancel} className="hidden lg:inline-flex admin-btn-quiet">
         <Icon name="arrowLeft" className="w-4 h-4" />
         Back
       </button>

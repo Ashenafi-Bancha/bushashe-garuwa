@@ -24,12 +24,20 @@ export function SignInFrame({ children }: { children: ReactNode }) {
         </div>
       </div>
 
-      <main className="min-h-[100svh] flex flex-col justify-center px-5 py-10 sm:px-10" style={{ paddingTop: 'max(env(safe-area-inset-top), 40px)' }}>
-        <div className="w-full max-w-[400px] mx-auto">
+      <main className="min-h-[100svh] flex flex-col lg:justify-center lg:px-10 lg:py-10">
+        {/* phones: the same photograph across the top; the form's sheet rises over its foot */}
+        <div className="lg:hidden admin-signin-photo">
+          <img {...picture(photos.meeshsho, '100vw')} alt="" className="admin-ken absolute inset-0 w-full h-full object-cover" />
+          <a href="/" className="admin-signin-back">
+            <Icon name="arrowLeft" className="w-4 h-4" />
+            Website
+          </a>
+        </div>
+        <div className="admin-signin-sheet w-full lg:max-w-[400px] mx-auto">
           {/* who this is */}
-          <div className="flex flex-col items-center text-center lg:items-start lg:text-left mb-8 admin-rise">
-            <img src={logo} alt="" className="w-16 h-16 rounded-full bg-white object-contain p-0.5 ring-1 ring-[var(--a-border)] shadow-[0_6px_18px_-10px_rgba(18,25,21,0.35)]" />
-            <div className="mt-4 brand-wordmark text-[24px] leading-none text-[#24603B]">Bushaashe Garuwa</div>
+          <div className="flex flex-col items-center text-center lg:items-start lg:text-left mb-6 lg:mb-8 max-lg:-mt-[46px]">
+            <img src={logo} alt="" className="w-[84px] h-[84px] lg:w-16 lg:h-16 rounded-full bg-white object-contain p-0.5 ring-4 lg:ring-1 ring-[var(--a-bg)] lg:ring-[var(--a-border)] shadow-[0_6px_18px_-10px_rgba(18,25,21,0.35)]" />
+            <div className="mt-3 lg:mt-4 brand-wordmark text-[25px] lg:text-[24px] leading-none text-[#24603B]">Bushaashe Garuwa</div>
             <div className="mt-1 inline-flex items-center gap-1.5 text-[13px] text-[var(--a-muted)]">
               <Icon name="lock" className="w-3.5 h-3.5" />
               Staff area
@@ -38,7 +46,7 @@ export function SignInFrame({ children }: { children: ReactNode }) {
 
           <div className="admin-rise [animation-delay:80ms]">{children}</div>
 
-          <a href="/" className="mt-8 flex items-center justify-center gap-1.5 text-[13px] font-semibold text-[var(--a-muted)] hover:text-[var(--a-ink)]">
+          <a href="/" className="mt-8 hidden lg:flex items-center justify-center gap-1.5 text-[13px] font-semibold text-[var(--a-muted)] hover:text-[var(--a-ink)]">
             <Icon name="arrowLeft" className="w-3.5 h-3.5" />
             Back to the website
           </a>
@@ -88,7 +96,7 @@ export default function SignIn() {
 
   return (
     <SignInFrame>
-      <div className="admin-card !p-6 sm:!p-8 shadow-[0_1px_2px_rgba(18,25,21,0.04),0_20px_40px_-30px_rgba(18,25,21,0.35)]">
+      <div className="admin-signin-card">
         <h1 className="text-[24px] font-bold tracking-[-0.02em] text-[var(--a-ink)]">Sign in</h1>
         <p className="text-[14px] text-[var(--a-muted)] mt-1 mb-6">Look after visits, bookings and the website.</p>
 
@@ -151,7 +159,7 @@ export default function SignIn() {
             </p>
           )}
 
-          <button type="submit" disabled={busy || !apiEnabled} className="admin-btn flex w-full !min-h-[46px] !text-[15px]">
+          <button type="submit" disabled={busy || !apiEnabled} className="admin-btn flex w-full !min-h-[50px] lg:!min-h-[46px] !text-[16px] lg:!text-[15px]">
             {busy ? (
               <>
                 <span className="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin" />

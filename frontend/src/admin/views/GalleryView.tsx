@@ -5,7 +5,9 @@ import { mediaUrl } from '../../lib/media';
 import { GALLERY_CATEGORY_LABELS, type MediaImage } from '../api/types';
 import PhotoForm, { type PhotoFormValues } from '../components/PhotoForm';
 import { Icon } from '../components/icons';
-import { Notice } from '../components/ui';
+import { AddButton, EmptyState, Notice } from '../components/ui';
+import { ask } from '../components/Confirm';
+import { useFormScreen } from '../components/usePhone';
 import { formatSize } from '../media/prepareImage';
 import { useMediaLibrary } from '../media/useMediaLibrary';
 
@@ -16,6 +18,8 @@ export default function GalleryView() {
   const library = useMediaLibrary();
   const [editing, setEditing] = useState<MediaImage | 'new' | null>(null);
   const [status, setStatus] = useState('');
+
+  useFormScreen(editing !== null, () => setEditing(null));
 
   const added = library.items.filter((item) => item.kind === 'gallery');
   const builtIn = Object.keys(photos) as PhotoKey[];
@@ -32,8 +36,8 @@ export default function GalleryView() {
     setEditing(null);
   };
 
-  const remove = (photo: MediaImage) => {
-    if (!confirm(`Delete "${photo.translations.en.title || 'this photo'}" from the gallery? This cannot be undone.`)) return;
+  const remove = async (photo: MediaImage) => {
+    if (!(await ask({ title: `Delete "${photo.translations.en.title || 'this photo'}"?`, text: 'It leaves the gallery. This cannot be undone.' }))) return;
     setStatus('');
     void library.remove(photo.id);
   };
@@ -57,21 +61,18 @@ export default function GalleryView() {
     <div className="space-y-8">
       <div className="space-y-4">
         <div className="flex items-center gap-2">
-          <button
-            type="button"
+          <AddButton
             onClick={() => {
               setStatus('');
               setEditing('new');
             }}
-            className="inline-flex admin-btn"
           >
-            <Icon name="plus" className="w-4 h-4" />
             Add a photo
-          </button>
-          <button type="button" onClick={library.refresh} aria-label="Refresh" title="Refresh" className="admin-icon-btn bordered !w-10 !h-10">
+          </AddButton>
+          <button type="button" onClick={library.refresh} aria-label="Refresh" title="Refresh" className="max-lg:!hidden admin-icon-btn bordered !w-10 !h-10">
             <Icon name="refresh" className="w-4 h-4" />
           </button>
-          <span className="ml-auto text-[var(--a-muted)] text-[13px]">
+          <span className="max-sm:hidden sm:ml-auto text-[var(--a-muted)] text-[13px]">
             {added.length} added, {builtIn.length} built in
           </span>
         </div>
@@ -81,15 +82,9 @@ export default function GalleryView() {
         {library.loading && added.length === 0 && <Notice>Loading the photos…</Notice>}
 
         {!library.loading && added.length === 0 && !library.error && (
-          <div className="rounded-2xl border border-dashed border-[#D6D2C6] bg-white px-6 py-10 text-center">
-            <span className="inline-grid place-items-center w-14 h-14 rounded-2xl bg-[var(--a-brand-soft)] text-[var(--a-brand)] mb-4">
-              <Icon name="gallery" className="w-6 h-6" />
-            </span>
-            <h2 className="font-display text-xl text-[var(--a-ink)]">No photos added yet</h2>
-            <p className="text-[var(--a-muted)] text-sm mt-1 max-w-sm mx-auto">
-              Add a photo with a heading and a description, and it joins the Gallery page after the built-in photos.
-            </p>
-          </div>
+          <EmptyState icon="gallery" title="No photos added yet">
+            Add a photo with a heading and a description, and it joins the Gallery page after the built-in photos.
+          </EmptyState>
         )}
 
         {added.length > 0 && (

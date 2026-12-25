@@ -5,7 +5,9 @@ import type { AdminEvent, SaveEventInput } from '../api/types';
 import { useAdminSession } from '../auth/AdminSession';
 import EventForm, { emptyEvent } from '../components/EventForm';
 import { Icon } from '../components/icons';
-import { Notice, formatDate } from '../components/ui';
+import { AddButton, EmptyState, ListSkeleton, Notice, formatDate } from '../components/ui';
+import { ask } from '../components/Confirm';
+import { useFormScreen, useRefresh } from '../components/usePhone';
 import { done } from '../components/Toaster';
 
 /** Events staff manage: the cultural food evenings and everything else. */
@@ -32,6 +34,8 @@ export default function EventsView() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+  useRefresh(refresh);
+  useFormScreen(editing !== null, () => setEditing(null));
 
   const save = async (values: SaveEventInput) => {
     if (!editing) return;
@@ -43,7 +47,7 @@ export default function EventsView() {
   };
 
   const remove = async (event: AdminEvent) => {
-    if (!confirm(`Delete "${event.translations.en.name}"? This cannot be undone.`)) return;
+    if (!(await ask({ title: `Delete "${event.translations.en.name}"?`, text: 'It leaves the website. This cannot be undone.' }))) return;
     setBusyId(event.id);
     try {
       await adminApi.deleteEvent(token, event.id);
@@ -87,19 +91,16 @@ export default function EventsView() {
   const tag = 'rounded-md px-2 py-0.5 text-[11.5px] font-semibold';
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2">
-        <button type="button" onClick={() => setEditing({ id: null, values: emptyEvent() })} className="inline-flex admin-btn">
-          <Icon name="plus" className="w-4 h-4" />
-          Add an event
-        </button>
-        <button type="button" onClick={refresh} aria-label="Refresh" title="Refresh" className="admin-icon-btn bordered !w-10 !h-10">
+      <div className="flex items-center gap-2 max-sm:contents">
+        <AddButton onClick={() => setEditing({ id: null, values: emptyEvent() })}>Add an event</AddButton>
+        <button type="button" onClick={refresh} aria-label="Refresh" title="Refresh" className="max-lg:!hidden admin-icon-btn bordered !w-10 !h-10">
           <Icon name="refresh" className="w-4 h-4" />
         </button>
       </div>
 
       {error && <Notice kind="error">{error}</Notice>}
-      {loading && events.length === 0 && <Notice>Loading events…</Notice>}
-      {!loading && events.length === 0 && !error && <Notice>No events yet. Add the next cultural food evening so it shows on the website.</Notice>}
+      {loading && events.length === 0 && <ListSkeleton rows={2} />}
+      {!loading && events.length === 0 && !error && <EmptyState icon="events" title="No events yet">Add the next cultural food evening, and it shows on the website at once.</EmptyState>}
 
       {events.length > 0 && (
         <ul className="admin-card !p-0 divide-y divide-[var(--a-border)] overflow-hidden">
@@ -136,7 +137,7 @@ export default function EventsView() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1 sm:flex-shrink-0 pl-[62px] sm:pl-0">
+                <div className="flex items-center gap-1 sm:flex-shrink-0 max-sm:border-t border-[var(--a-border)] max-sm:pt-3">
                   <button type="button" disabled={busyId === event.id} onClick={() => toggle(event, { published: !event.published })} className="inline-flex admin-btn-quiet !min-h-9">
                     <Icon name={event.published ? 'eyeOff' : 'eye'} className="w-4 h-4" />
                     {event.published ? 'Hide' : 'Publish'}

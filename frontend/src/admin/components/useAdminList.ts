@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ApiError } from '../../lib/api';
 import type { Page } from '../api/types';
 import { done } from './Toaster';
+import { useRefresh } from './usePhone';
 
 /**
  * Loads one page of a staff list and keeps it in step with status changes,
@@ -35,6 +36,7 @@ export function useAdminList<T extends { id: number; status: S }, S extends stri
   useEffect(() => {
     void refresh();
   }, [refresh]);
+  useRefresh(refresh);
 
   const changeStatus = async (id: number, status: S) => {
     setBusyId(id);

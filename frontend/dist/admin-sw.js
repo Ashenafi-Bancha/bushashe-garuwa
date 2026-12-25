@@ -7,8 +7,8 @@
  * and messages (everything under /api) are never kept: staff always see the
  * live data.
  */
-const SHELL = 'bg-staff-shell-v1';
-const FILES = 'bg-staff-files-v1';
+const SHELL = 'bg-staff-shell-v2';
+const FILES = 'bg-staff-files-v2';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -30,10 +30,10 @@ self.addEventListener('activate', (event) => {
 
 const OFFLINE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Offline | Bushaashe Garuwa Staff</title></head>
-<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#F4EFE4;font-family:system-ui,sans-serif;color:#1E3A29;text-align:center;padding:24px">
+<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#FAF7F0;font-family:system-ui,sans-serif;color:#18201B;text-align:center;padding:24px">
 <div><img src="/staff/icon-192.png" width="72" height="72" alt="" style="border-radius:20px"><h1 style="font-size:22px;margin:18px 0 8px">You are offline</h1>
-<p style="margin:0 0 20px;color:#4B5C50">The staff area needs the internet to show requests and bookings.</p>
-<button onclick="location.reload()" style="border:0;border-radius:999px;background:#3F7D20;color:#fff;font-weight:700;font-size:15px;padding:14px 26px">Try again</button></div></body></html>`;
+<p style="margin:0 0 20px;color:#66706A">The staff area needs the internet to show requests and bookings.</p>
+<button onclick="location.reload()" style="border:0;border-radius:12px;background:#24603B;color:#fff;font-weight:700;font-size:15px;padding:15px 28px">Try again</button></div></body></html>`;
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
@@ -46,7 +46,11 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          if (response.ok) caches.open(SHELL).then((cache) => cache.put('/admin', response.clone()));
+          // copied before the page reads it: a body can be read only once
+          if (response.ok) {
+            const copy = response.clone();
+            event.waitUntil(caches.open(SHELL).then((cache) => cache.put('/admin', copy)));
+          }
           return response;
         })
         .catch(() => caches.match('/admin').then((kept) => kept || new Response(OFFLINE, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }))),
@@ -61,7 +65,10 @@ self.addEventListener('fetch', (event) => {
         (kept) =>
           kept ||
           fetch(request).then((response) => {
-            if (response.ok) caches.open(FILES).then((cache) => cache.put(request, response.clone()));
+            if (response.ok) {
+              const copy = response.clone();
+              event.waitUntil(caches.open(FILES).then((cache) => cache.put(request, copy)));
+            }
             return response;
           }),
       ),

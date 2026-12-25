@@ -1,15 +1,20 @@
 import { useEffect, useState } from 'react';
 import { GUESTS_MAX, LIMITS, checkEmail, checkName, checkPhone, checkText, checkWholeNumber, isRealDate } from '../../lib/rules';
 import { adminApi } from '../api/adminClient';
-import { BOOKING_STATUS_LABELS, type Booking, type BookingStatus } from '../api/types';
+import { BOOKING_STATUSES, BOOKING_STATUS_LABELS, type Booking, type BookingStatus } from '../api/types';
 import { useAdminSession } from '../auth/AdminSession';
 import Avatar, { timeAgo } from '../components/Avatar';
+import { ask } from '../components/Confirm';
+import { RequestRow, RequestRows, RequestSheet } from '../components/Requests';
 import { useAdminList } from '../components/useAdminList';
+import { usePhone } from '../components/usePhone';
 import {
+  BookingPill,
   BookingStatusSelect,
   ContactActions,
   EditButtons,
   EditField,
+  EmptyState,
   Fact,
   FilterChips,
   IconActions,
@@ -76,7 +81,7 @@ function DepositPanel({
   if (booking.amountDue === null) return null;
   const toCheck = booking.status === 'payment_sent';
   return (
-    <div className={`mt-3 rounded-xl px-3.5 py-3 ${toCheck ? 'bg-[#F6EBD3] ring-1 ring-[#C9973A]/50' : 'bg-[var(--a-bg)]'}`}>
+    <div className={`mt-3 rounded-2xl px-4 py-3.5 ${toCheck ? 'bg-[#F6EBD3] ring-1 ring-[#C9973A]/50' : 'bg-white sm:bg-[var(--a-bg)] border border-[var(--a-border)] sm:border-0'}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="text-[11px] font-bold text-[#7A5210] uppercase tracking-wider">Deposit</div>
         <div className="font-bold text-[15px] text-[var(--a-ink)]">{birr(booking.amountDue)}</div>
@@ -132,8 +137,11 @@ function DepositPanel({
   );
 }
 
+/** Someone has to act: call back, or check a payment */
+const waits = (booking: Booking) => booking.status === 'pending' || booking.status === 'payment_sent';
+
 /** Places reserved at events, newest first. */
-export default function BookingsView({ pendingCount, toCheckCount }: { pendingCount?: number; toCheckCount?: number }) {
+export default function BookingsView({ pendingCount, toCheckCount, focus }: { pendingCount?: number; toCheckCount?: number; /** a booking to open at once (phones), chosen on Home */ focus?: number }) {
   const { token } = useAdminSession();
   const [status, setStatus] = useState<StatusFilter>('all');
   const [search, setSearch] = useState('');
@@ -164,10 +172,57 @@ export default function BookingsView({ pendingCount, toCheckCount }: { pendingCo
     if (await act(id, () => adminApi.updateBooking(token, id, { ...values, guests: Number(guests) }), 'Could not save the changes', 'Booking saved')) setDraft(null);
   };
 
-  const remove = (booking: Booking) => {
-    if (!confirm(`Delete booking ${booking.reference} (${booking.name})? Its places go back to the event. This cannot be undone.`)) return;
+  const remove = async (booking: Booking) => {
+    if (!(await ask({ title: `Delete the booking of ${booking.name}?`, text: `${booking.reference}: its places go back to the event. This cannot be undone.` }))) return;
     void act(booking.id, () => adminApi.deleteBooking(token, booking.id), 'Could not delete the booking', 'Booking deleted');
   };
+
+  const edit = (booking: Booking) => setDraft({ id: booking.id, name: booking.name, phone: booking.phone, email: booking.email ?? '', guests: String(booking.guests), message: booking.message ?? '' });
+
+  /** The same form in the card (computers) and in the sheet (phones) */
+  const editForm = (draft: Draft) => (
+    <form onSubmit={save} noValidate className="sm:mt-4 rounded-2xl sm:bg-[var(--a-bg)] sm:p-5 space-y-3">
+      <div className="grid sm:grid-cols-2 gap-3">
+        <EditField label="Name">
+          <input required maxLength={LIMITS.name} autoComplete="off" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className="admin-field" />
+        </EditField>
+        <EditField label="Phone">
+          <input required type="tel" inputMode="tel" maxLength={LIMITS.phone} value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} className="admin-field" />
+        </EditField>
+        <EditField label="Email">
+          <input type="email" inputMode="email" maxLength={LIMITS.email} value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} className="admin-field" />
+        </EditField>
+        <EditField label="Guests">
+          <input required inputMode="numeric" autoComplete="off" maxLength={5} value={draft.guests} onFocus={(e) => e.currentTarget.select()} onChange={(e) => setDraft({ ...draft, guests: e.target.value })} className="admin-field" />
+        </EditField>
+      </div>
+      <EditField label="Note">
+        <textarea rows={3} maxLength={LIMITS.bookingMessage} value={draft.message} onChange={(e) => setDraft({ ...draft, message: e.target.value })} className="admin-field resize-y" />
+      </EditField>
+      {formError && <Notice kind="error">{formError}</Notice>}
+      <EditButtons busy={busyId === draft.id} onCancel={() => { setDraft(null); setFormError(''); }} />
+    </form>
+  );
+
+  const deposit = (booking: Booking) => (
+    <DepositPanel
+      booking={booking}
+      busy={busyId === booking.id}
+      onCheck={(check) =>
+        void act(
+          booking.id,
+          () => adminApi.checkPayment(token, booking.id, check),
+          check.decision === 'accept' ? 'Could not confirm the booking' : 'Could not send the answer',
+          check.decision === 'accept' ? 'Payment received: the booking is confirmed' : 'The guest is told the payment was not found',
+        )
+      }
+    />
+  );
+
+  // phones: the booking whose sheet is open
+  const phone = usePhone();
+  const [openId, setOpenId] = useState<number | null>(focus ?? null);
+  const opened = phone ? data?.items.find((booking) => booking.id === openId) : undefined;
 
   const nothing = query ? `Nothing matches "${query}".` : status !== 'all' ? `No bookings marked "${BOOKING_STATUS_LABELS[status]}".` : 'No bookings yet.';
 
@@ -179,7 +234,7 @@ export default function BookingsView({ pendingCount, toCheckCount }: { pendingCo
           setPage(1);
           setSearch(value);
         }}
-        placeholder="Search by booking number (BG-…), name, phone or transaction number"
+        placeholder="Name, phone, BG- or transaction number"
       />
       <FilterChips<StatusFilter>
         options={[
@@ -200,13 +255,34 @@ export default function BookingsView({ pendingCount, toCheckCount }: { pendingCo
 
       {error && <Notice kind="error">{error}</Notice>}
       {loading && !data && <ListSkeleton />}
-      {data?.total === 0 && !error && <Notice>{nothing}</Notice>}
+      {data?.total === 0 && !error && <EmptyState icon="bookings" title={nothing}>{!query && status === 'all' ? 'Places guests reserve at your events appear here.' : undefined}</EmptyState>}
 
       {data && data.total > 0 && (
         <>
+          {phone ? (
+            <RequestRows>
+              {data.items.map((booking) => (
+                <RequestRow
+                  key={booking.id}
+                  name={booking.name}
+                  email={booking.email}
+                  at={booking.createdAt}
+                  isNew={waits(booking)}
+                  line={`${booking.eventName ?? 'Event'} · ${booking.guests} ${booking.guests === 1 ? 'guest' : 'guests'}`}
+                  state={
+                    <>
+                      <BookingPill status={booking.status} />
+                      <span className="ml-2 font-mono text-[12px] font-semibold text-[var(--a-muted)]">{booking.reference}</span>
+                    </>
+                  }
+                  onOpen={() => setOpenId(booking.id)}
+                />
+              ))}
+            </RequestRows>
+          ) : (
           <ul className="grid grid-cols-1 xl:grid-cols-2 gap-3 items-start">
             {data.items.map((booking) => (
-              <li key={booking.id} className={`admin-card !p-4 sm:!p-5 ${booking.status === 'pending' || booking.status === 'payment_sent' ? 'admin-card-new' : ''}`}>
+              <li key={booking.id} className={`admin-card !p-4 sm:!p-5 ${waits(booking) ? 'admin-card-new' : ''}`}>
                 <div className="flex items-start gap-3">
                   <Avatar name={booking.name} />
                   <div className="min-w-0 flex-1">
@@ -231,44 +307,18 @@ export default function BookingsView({ pendingCount, toCheckCount }: { pendingCo
                   {booking.email && <Fact icon="mail">{booking.email}</Fact>}
                 </div>
 
-                <DepositPanel
-                  booking={booking}
-                  busy={busyId === booking.id}
-                  onCheck={(check) =>
-                    void act(booking.id, () => adminApi.checkPayment(token, booking.id, check), check.decision === 'accept' ? 'Could not confirm the booking' : 'Could not send the answer', check.decision === 'accept' ? 'Payment received: the booking is confirmed' : 'The guest is told the payment was not found')
-                  }
-                />
+                {deposit(booking)}
 
                 {booking.message && <p className="mt-3 border-l-2 border-[var(--a-border)] pl-3 text-[14px] text-[#3C4740] leading-relaxed whitespace-pre-line">{booking.message}</p>}
                 <div className="text-[11px] text-[var(--a-faint)] mt-2.5">Booked {timeAgo(booking.createdAt)}</div>
 
                 {draft?.id === booking.id ? (
-                  <form onSubmit={save} noValidate className="mt-4 rounded-2xl bg-[var(--a-bg)] p-4 sm:p-5 space-y-3">
-                    <div className="grid sm:grid-cols-2 gap-3">
-                      <EditField label="Name">
-                        <input required maxLength={LIMITS.name} autoComplete="off" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className="admin-field" />
-                      </EditField>
-                      <EditField label="Phone">
-                        <input required type="tel" inputMode="tel" maxLength={LIMITS.phone} value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} className="admin-field" />
-                      </EditField>
-                      <EditField label="Email">
-                        <input type="email" inputMode="email" maxLength={LIMITS.email} value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} className="admin-field" />
-                      </EditField>
-                      <EditField label="Guests">
-                        <input required inputMode="numeric" autoComplete="off" maxLength={5} value={draft.guests} onFocus={(e) => e.currentTarget.select()} onChange={(e) => setDraft({ ...draft, guests: e.target.value })} className="admin-field" />
-                      </EditField>
-                    </div>
-                    <EditField label="Note">
-                      <textarea rows={3} maxLength={LIMITS.bookingMessage} value={draft.message} onChange={(e) => setDraft({ ...draft, message: e.target.value })} className="admin-field resize-y" />
-                    </EditField>
-                    {formError && <Notice kind="error">{formError}</Notice>}
-                    <EditButtons busy={busyId === booking.id} onCancel={() => { setDraft(null); setFormError(''); }} />
-                  </form>
+                  editForm(draft)
                 ) : (
                   <ContactActions name={booking.name} phone={booking.phone} email={booking.email} subject={`Your booking at Bushaashe Garuwa (${booking.reference})`}>
                     <IconActions
                       busy={busyId === booking.id}
-                      onEdit={() => setDraft({ id: booking.id, name: booking.name, phone: booking.phone, email: booking.email ?? '', guests: String(booking.guests), message: booking.message ?? '' })}
+                      onEdit={() => edit(booking)}
                       onDelete={() => remove(booking)}
                     />
                   </ContactActions>
@@ -276,8 +326,47 @@ export default function BookingsView({ pendingCount, toCheckCount }: { pendingCo
               </li>
             ))}
           </ul>
+          )}
           <Pager page={page} pageSize={data.pageSize} total={data.total} onPage={setPage} />
         </>
+      )}
+
+      {opened && (
+        <RequestSheet<BookingStatus>
+          open
+          onClose={() => {
+            setOpenId(null);
+            setDraft(null);
+            setFormError('');
+          }}
+          title={draft?.id === opened.id ? 'Change details' : 'Booking'}
+          name={opened.name}
+          email={opened.email}
+          phone={opened.phone}
+          sub={
+            <>
+              <span className="font-mono font-semibold text-[#7A5210]">{opened.reference}</span> · booked {timeAgo(opened.createdAt)}
+            </>
+          }
+          subject={`Your booking at Bushaashe Garuwa (${opened.reference})`}
+          words={opened.message}
+          facts={[
+            { icon: 'bookings', label: 'Event', value: opened.eventName ?? 'Event' },
+            ...(opened.eventDate ? [{ icon: 'events' as const, label: 'When', value: whenLabel(opened.eventDate) }] : []),
+            { icon: 'guests', label: 'Guests', value: opened.guests },
+            { icon: 'phone', label: 'Phone', value: opened.phone },
+            ...(opened.email ? [{ icon: 'mail' as const, label: 'Email', value: opened.email }] : []),
+          ]}
+          status={opened.status}
+          statuses={BOOKING_STATUSES.map((value) => ({ value, label: BOOKING_STATUS_LABELS[value] }))}
+          onStatus={(next) => void changeStatus(opened.id, next)}
+          busy={busyId === opened.id}
+          onEdit={() => edit(opened)}
+          onDelete={() => void remove(opened)}
+          editing={draft?.id === opened.id ? editForm(draft) : undefined}
+        >
+          {deposit(opened)}
+        </RequestSheet>
       )}
     </div>
   );

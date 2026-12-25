@@ -388,6 +388,7 @@ describe('the staff app', () => {
   it('gives the staff area its own manifest and icon, and leaves the public site alone', async () => {
     const admin = await (await fetch(site + '/admin')).text();
     assert.match(admin, /href="\/admin.webmanifest"/);
+    assert.match(admin, /black-translucent/);
     assert.match(admin, /href="\/staff\/apple-touch-icon.png"/);
     assert.match(admin, /apple-mobile-web-app-capable/);
     const home = await (await fetch(site + '/')).text();

@@ -24,7 +24,7 @@ const EnvSchema = z.object({
     .string()
     .default('')
     .refine((password) => password === '' || password.length >= 10, 'ADMIN_PASSWORD must be at least 10 characters'),
-  FORM_RATE_LIMIT: z.coerce.number().int().positive().default(10),
+  FORM_RATE_LIMIT: z.coerce.number().int().positive().default(40),
   /**
    * Folder holding the built website (frontend/dist). When set, the API also serves
    * the website, so one app and one address carry both. Empty: in production the

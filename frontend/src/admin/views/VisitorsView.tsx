@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError } from '../../lib/api';
 import { adminApi } from '../api/adminClient';
+import { useRefresh } from '../components/usePhone';
 import type { StatsSummary } from '../api/types';
 import { useAdminSession } from '../auth/AdminSession';
 import { Icon } from '../components/icons';
@@ -106,6 +107,7 @@ export default function VisitorsView() {
     }
   }, [token, days]);
   useEffect(() => void load(), [load]);
+  useRefresh(load);
 
   const peak = Math.max(1, ...(stats?.daily.map((d) => d.visitors) ?? [1]));
   const wolaytta = stats?.languages.find((l) => l.lang === 'wol')?.visitors ?? 0;
@@ -114,7 +116,7 @@ export default function VisitorsView() {
     <div className="space-y-5 max-w-5xl">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Segmented options={[...PERIODS]} value={days} onChange={setDays} />
-        <button type="button" onClick={load} className="inline-flex admin-btn-quiet">
+        <button type="button" onClick={load} className="hidden lg:inline-flex admin-btn-quiet">
           <Icon name="refresh" className="w-4 h-4" />
           Refresh
         </button>

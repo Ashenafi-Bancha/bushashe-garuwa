@@ -5,12 +5,16 @@ import { adminApi } from '../api/adminClient';
 import type { Summary } from '../api/types';
 import { firstName, useAdminSession } from '../auth/AdminSession';
 import Avatar, { timeAgo } from '../components/Avatar';
+import Confirm from '../components/Confirm';
+import InstallPrompt, { useInstall } from '../components/InstallPrompt';
+import PullToRefresh from '../components/PullToRefresh';
 import Sheet from '../components/Sheet';
-import Toaster from '../components/Toaster';
+import Toaster, { DONE } from '../components/Toaster';
+import { askRefresh, closeForm, usePhone } from '../components/usePhone';
 import Sidebar, { type SectionGroup, type SectionId } from '../components/Sidebar';
 import { Icon, type IconName } from '../components/icons';
-import { InstallCard, Notice, StatCard } from '../components/ui';
-import { useStaffApp } from '../pwa';
+import { Notice, StatCard } from '../components/ui';
+import { setAppBadge, useStaffApp } from '../pwa';
 import AccountView from './AccountView';
 import BookingsView from './BookingsView';
 import ContentView from './ContentView';
@@ -54,12 +58,13 @@ const TABS: { id: SectionId; label: string; icon: IconName }[] = [
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 /** One thing waiting for an answer, in the Overview's list */
-type Waiting = { key: string; section: SectionId; icon: IconName; name: string; detail: string; at: string };
+type Waiting = { key: string; id: number; section: SectionId; icon: IconName; name: string; detail: string; at: string };
 
 /** The newest unanswered visit requests, bookings and messages, together, newest first */
-function NeedsAttention({ onOpen, refreshKey }: { onOpen: (section: SectionId) => void; refreshKey: unknown }) {
+function NeedsAttention({ onOpen, refreshKey }: { onOpen: (section: SectionId, id: number) => void; refreshKey: unknown }) {
   const { token } = useAdminSession();
   const [items, setItems] = useState<Waiting[] | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -72,14 +77,16 @@ function NeedsAttention({ onOpen, refreshKey }: { onOpen: (section: SectionId) =
       .then(([visits, bookings, payments, messages]) => {
         if (!live) return;
         const all: Waiting[] = [
-          ...visits.items.map((v) => ({ key: `v${v.id}`, section: 'visits' as const, icon: 'visits' as const, name: v.name, detail: `Visit · ${new Date(`${v.date}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} · ${v.visitors} ${v.visitors === '1' ? 'guest' : 'guests'}`, at: v.createdAt })),
-          ...bookings.items.map((b) => ({ key: `b${b.id}`, section: 'bookings' as const, icon: 'bookings' as const, name: b.name, detail: `Booking · ${b.eventName ?? 'Event'} · ${b.guests} ${b.guests === 1 ? 'guest' : 'guests'}`, at: b.createdAt })),
-          ...payments.items.map((b) => ({ key: `p${b.id}`, section: 'bookings' as const, icon: 'wallet' as const, name: b.name, detail: `Payment to check · ${(b.amountDue ?? 0).toLocaleString('en-US')} birr · ${b.reference}`, at: b.paymentSentAt ?? b.createdAt })),
-          ...messages.items.map((m) => ({ key: `m${m.id}`, section: 'messages' as const, icon: 'messages' as const, name: m.name, detail: m.message, at: m.createdAt })),
+          ...visits.items.map((v) => ({ key: `v${v.id}`, id: v.id, section: 'visits' as const, icon: 'visits' as const, name: v.name, detail: `Visit · ${new Date(`${v.date}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} · ${v.visitors} ${v.visitors === '1' ? 'guest' : 'guests'}`, at: v.createdAt })),
+          ...bookings.items.map((b) => ({ key: `b${b.id}`, id: b.id, section: 'bookings' as const, icon: 'bookings' as const, name: b.name, detail: `Booking · ${b.eventName ?? 'Event'} · ${b.guests} ${b.guests === 1 ? 'guest' : 'guests'}`, at: b.createdAt })),
+          ...payments.items.map((b) => ({ key: `p${b.id}`, id: b.id, section: 'bookings' as const, icon: 'wallet' as const, name: b.name, detail: `Payment to check · ${(b.amountDue ?? 0).toLocaleString('en-US')} birr · ${b.reference}`, at: b.paymentSentAt ?? b.createdAt })),
+          ...messages.items.map((m) => ({ key: `m${m.id}`, id: m.id, section: 'messages' as const, icon: 'messages' as const, name: m.name, detail: m.message, at: m.createdAt })),
         ];
+        setFailed(false);
         setItems(all.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 6));
       })
-      .catch(() => live && setItems([]));
+      // never "all caught up" when the list could not be read
+      .catch(() => live && setFailed(true));
     return () => {
       live = false;
     };
@@ -91,7 +98,9 @@ function NeedsAttention({ onOpen, refreshKey }: { onOpen: (section: SectionId) =
         <h2 className="admin-h3">Needs your attention</h2>
         {items && items.length > 0 && <span className="text-[12px] text-[var(--a-muted)]">Newest first</span>}
       </div>
-      {!items ? (
+      {failed && !items ? (
+        <p className="border-t border-[var(--a-border)] px-5 py-6 text-center text-[14px] text-[var(--a-muted)]">The list could not be loaded. It tries again in a minute.</p>
+      ) : !items ? (
         <div className="px-5 pb-5 space-y-3">
           {[0, 1, 2].map((i) => (
             <span key={i} className="admin-shimmer block h-10 rounded-xl" />
@@ -109,10 +118,10 @@ function NeedsAttention({ onOpen, refreshKey }: { onOpen: (section: SectionId) =
         <ul className="border-t border-[var(--a-border)] divide-y divide-[var(--a-border)]">
           {items.map((item) => (
             <li key={item.key}>
-              <button type="button" onClick={() => onOpen(item.section)} className="w-full flex items-center gap-3 px-5 py-3 text-left hover:bg-[var(--a-hover)] transition-colors">
-                <Avatar name={item.name} size="sm" />
+              <button type="button" onClick={() => onOpen(item.section, item.id)} className="w-full flex items-center gap-3 px-4 sm:px-5 py-3 text-left hover:bg-[var(--a-hover)] active:bg-[var(--a-hover)] transition-colors">
+                <Avatar name={item.name} size="md" />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[14px] font-semibold text-[var(--a-ink)] truncate">{item.name}</span>
+                  <span className="block text-[15px] sm:text-[14px] font-semibold text-[var(--a-ink)] truncate">{item.name}</span>
                   <span className="block text-[13px] text-[var(--a-muted)] truncate">{item.detail}</span>
                 </span>
                 <span className="text-[12px] text-[var(--a-faint)] whitespace-nowrap">{timeAgo(item.at)}</span>
@@ -129,7 +138,7 @@ function NeedsAttention({ onOpen, refreshKey }: { onOpen: (section: SectionId) =
 /** The title of a section, what it is for, and its main buttons on the right */
 function PageHeader({ title, lead, actions }: { title: ReactNode; lead?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-6 mb-5 sm:mb-7">
+    <div className="hidden lg:flex items-end justify-between gap-6 mb-7">
       <div className="min-w-0">
         <h1 className="admin-h1">{title}</h1>
         {lead && <p className="text-[14px] sm:text-[15px] text-[var(--a-muted)] mt-1">{lead}</p>}
@@ -160,8 +169,11 @@ export default function Dashboard() {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
   const [moreOpen, setMoreOpen] = useState(false);
-  const setSection = (next: SectionId) => {
+  // the request chosen on Home, which its section then opens (phones)
+  const [focus, setFocus] = useState<number | undefined>();
+  const setSection = (next: SectionId, id?: number) => {
     setMoreOpen(false);
+    setFocus(id);
     if (next === section) return window.scrollTo({ top: 0, behavior: 'smooth' });
     window.history.pushState(null, '', next === 'overview' ? window.location.pathname : `#${next}`);
     depth.current += 1;
@@ -169,6 +181,8 @@ export default function Dashboard() {
     window.scrollTo({ top: 0 });
   };
   const goBack = () => {
+    // a form open in the section closes first
+    if (closeForm()) return;
     if (depth.current > 0) window.history.back();
     else setSection('overview');
   };
@@ -197,10 +211,22 @@ export default function Dashboard() {
     return () => clearInterval(timer);
   }, [loadSummary]);
 
-  // phones: a hairline under the top bar once the page scrolls under it
+  // an answer just given changes the counts at once
+  useEffect(() => {
+    const again = () => void loadSummary();
+    window.addEventListener(DONE, again);
+    return () => window.removeEventListener(DONE, again);
+  }, [loadSummary]);
+
+  const refresh = async () => {
+    askRefresh();
+    await loadSummary();
+  };
+
+  // phones: a shadow under the top bar once the page scrolls under it
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 44);
+    const onScroll = () => setScrolled(window.scrollY > 4);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -246,6 +272,11 @@ export default function Dashboard() {
   const name = firstName(user);
 
   const waiting = summary ? summary.visits.new + summary.bookings.pending + summary.bookings.paymentsToCheck + summary.contact.new : undefined;
+  useEffect(() => {
+    if (waiting !== undefined) setAppBadge(waiting);
+  }, [waiting]);
+  const phone = usePhone();
+  const installing = useInstall(app);
   // requests, bookings and messages moved on from "new" since midnight
   const handledToday = summary ? summary.visits.handledToday + summary.bookings.handledToday + summary.contact.handledToday : undefined;
 
@@ -270,11 +301,24 @@ export default function Dashboard() {
     { id: 'content', icon: 'text', label: 'Website text' },
     { id: 'reviews', icon: 'star', label: 'Reviews' },
     ...(isOwner ? [{ id: 'staff' as const, icon: 'team' as const, label: 'Staff' }] : []),
-    { id: 'account', icon: 'user', label: 'My account' },
   ];
 
+  /** Under the section's name in the phone's header: what waits there */
+  const waitingHere = badges[shown];
+  const barNote = isTab && shown !== 'overview' && waitingHere !== undefined ? (waitingHere === 0 ? 'Nothing is waiting' : `${waitingHere} waiting for an answer`) : '';
+
   const overview = (
-    <div className="space-y-5 sm:space-y-6">
+    <div className="space-y-4 sm:space-y-6">
+      {/* phones: the greeting continues the green header, and the numbers rise over its edge */}
+      <div className="lg:hidden admin-hello">
+        <p className="text-[13.5px] text-white/75">{today}</p>
+        <h1 className="admin-hello-name">{`${greeting}${name ? `, ${name}` : ''}`}</h1>
+        <p className="mt-1.5 inline-flex items-center gap-2 text-[14.5px] text-white">
+          {waiting !== undefined && waiting > 0 && <span className="w-2 h-2 rounded-full bg-[#F0CC7A]" />}
+          {waiting === undefined ? 'Checking what is waiting…' : waiting === 0 ? 'You are all caught up.' : `${plural(waiting, 'thing is', 'things are')} waiting for you`}
+        </p>
+      </div>
+
       <PageHeader
         title={`${greeting}${name ? `, ${name}` : ''}`}
         lead={
@@ -291,9 +335,7 @@ export default function Dashboard() {
         }
       />
 
-      <InstallCard canInstall={app.canInstall} appleHint={app.appleHint} onInstall={app.install} />
-
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 max-lg:!-mt-12 relative">
         <StatCard icon="visits" label="Upcoming visits" value={summary?.visits.upcoming ?? '–'} hint={`${summary?.visits.new ?? 0} not handled`} onClick={() => setSection('visits')} />
         <StatCard icon="guests" label="Guests booked" value={summary?.bookings.guestsUpcoming ?? '–'} hint={summary?.bookings.paymentsToCheck ? `${summary.bookings.paymentsToCheck} ${summary.bookings.paymentsToCheck === 1 ? 'payment' : 'payments'} to check` : `${summary?.bookings.pending ?? 0} to call back`} onClick={() => setSection('bookings')} />
         <StatCard icon="messages" label="New messages" value={summary?.contact.new ?? '–'} hint={`${summary?.contact.last7Days ?? 0} this week`} onClick={() => setSection('messages')} />
@@ -301,7 +343,7 @@ export default function Dashboard() {
       </div>
 
       <div className="grid lg:grid-cols-[1.35fr_1fr] gap-5 items-start">
-        <NeedsAttention onOpen={setSection} refreshKey={summary?.generatedAt} />
+        <NeedsAttention onOpen={(to, id) => setSection(to, phone ? id : undefined)} refreshKey={summary?.generatedAt ?? error} />
         <div className="space-y-5">
           <TodayAgenda onOpen={() => setSection('schedule')} />
           <section className="admin-card !p-0 overflow-hidden">
@@ -335,14 +377,14 @@ export default function Dashboard() {
         onSignOut={signOut}
         user={user}
         onAccount={() => setSection('account')}
-        canInstall={app.canInstall}
-        onInstall={app.install}
+        canInstall={installing.possible}
+        onInstall={installing.start}
       />
 
       <div className="lg:pl-[248px] min-h-screen flex flex-col">
-        {/* phones: a light top bar, the way back or the logo on the left, the section in the middle, you on the right */}
+        {/* phones: the top bar, with the way back or the logo, where you are, and you */}
         <header className={`lg:hidden sticky top-0 z-30 admin-topbar ${scrolled ? 'is-scrolled' : ''}`} style={{ paddingTop: 'env(safe-area-inset-top)' }}>
-          <div className="h-14 px-2 grid grid-cols-[44px_1fr_44px] items-center">
+          <div className="h-14 px-2 grid grid-cols-[44px_1fr_44px] items-center gap-1.5">
             {isTab ? (
               <img src={logoSmall} alt="Bushaashe Garuwa" className="w-9 h-9 ml-1 rounded-full bg-white object-contain ring-2 ring-white/25" />
             ) : (
@@ -350,15 +392,21 @@ export default function Dashboard() {
                 <Icon name="arrowLeft" className="w-5 h-5" />
               </button>
             )}
-            {/* the section's name appears here once its large title has scrolled away */}
-            <div className={`text-center text-[16px] font-semibold text-white truncate transition-opacity duration-200 ${scrolled || shown === 'overview' ? 'opacity-100' : 'opacity-0'}`}>{shown === 'overview' ? 'Bushaashe Garuwa' : heading.title}</div>
+            <div className="min-w-0 text-white">
+              {shown === 'overview' ? (
+                <div className="brand-wordmark text-[17px] leading-none truncate">Bushaashe Garuwa</div>
+              ) : (
+                <h1 className="admin-bar-title">{heading.title}</h1>
+              )}
+              {barNote && <div className="text-[12px] leading-tight text-white/75 truncate mt-0.5">{barNote}</div>}
+            </div>
             <button type="button" onClick={() => setSection('account')} aria-label="My account" className="justify-self-end mr-1 rounded-full active:scale-95 transition-transform">
-              <Avatar name={user?.name ?? ''} email={user?.email} size="sm" />
+              <Avatar name={user?.name ?? ''} email={user?.email} size="sm" light />
             </button>
           </div>
         </header>
 
-        <main className="flex-1 w-full max-w-[1180px] mx-auto px-4 sm:px-6 lg:px-10 pt-4 lg:pt-9 pb-28 lg:pb-12">
+        <main className="flex-1 w-full max-w-[1180px] mx-auto px-4 sm:px-6 lg:px-10 pt-4 lg:pt-9 admin-main lg:pb-12">
           <div key={shown} className="admin-enter">
             {!app.online && (
               <div className="mb-5 flex items-center gap-3 rounded-xl bg-[var(--a-ink)] text-white px-4 py-3 text-sm">
@@ -375,9 +423,9 @@ export default function Dashboard() {
             {shown === 'overview' ? overview : <PageHeader title={heading.title} lead={heading.lead} />}
 
             {shown === 'schedule' && <ScheduleView />}
-            {shown === 'visits' && <VisitsView newCount={summary?.visits.new} />}
-            {shown === 'bookings' && <BookingsView pendingCount={summary?.bookings.pending} toCheckCount={summary?.bookings.paymentsToCheck} />}
-            {shown === 'messages' && <MessagesView newCount={summary?.contact.new} />}
+            {shown === 'visits' && <VisitsView newCount={summary?.visits.new} focus={focus} />}
+            {shown === 'bookings' && <BookingsView pendingCount={summary?.bookings.pending} toCheckCount={summary?.bookings.paymentsToCheck} focus={focus} />}
+            {shown === 'messages' && <MessagesView newCount={summary?.contact.new} focus={focus} />}
             {shown === 'events' && <EventsView />}
             {shown === 'gallery' && <GalleryView />}
             {shown === 'hero' && <HeroView />}
@@ -401,6 +449,7 @@ export default function Dashboard() {
                   key={tab.id}
                   type="button"
                   onClick={() => (tab.id === 'more' ? setMoreOpen(true) : setSection(tab.id))}
+                  data-tab={tab.id}
                   aria-current={active ? 'page' : undefined}
                   className={`relative flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors ${active ? 'text-[var(--a-brand)]' : 'text-[var(--a-muted)]'}`}
                 >
@@ -417,6 +466,14 @@ export default function Dashboard() {
 
         {/* phones: everything else, as a sheet of tiles */}
         <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title="More">
+          <button type="button" onClick={() => setSection('account')} className="admin-row !rounded-2xl bg-white border border-[var(--a-border)] mb-3">
+            <Avatar name={user?.name ?? ''} email={user?.email} />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15.5px] font-bold text-[var(--a-ink)] truncate">{user?.name || 'My account'}</span>
+              <span className="block text-[13px] text-[var(--a-muted)] truncate">{user?.name ? 'My account and password' : 'Add your name, change your password'}</span>
+            </span>
+            <Icon name="chevronRight" className="w-4 h-4 text-[#C4C8C2] self-center" />
+          </button>
           <div className="grid grid-cols-3 gap-2">
             {moreTiles.map((tile) => (
               <button key={tile.id} type="button" onClick={() => setSection(tile.id)} className={`admin-tile !flex-col !py-4 ${shown === tile.id ? '!border-[var(--a-brand)] !bg-[var(--a-brand-soft)]' : ''}`}>
@@ -428,8 +485,8 @@ export default function Dashboard() {
             ))}
           </div>
           <div className="mt-3 rounded-2xl bg-white border border-[var(--a-border)] divide-y divide-[var(--a-border)] overflow-hidden">
-            {app.canInstall && (
-              <button type="button" onClick={app.install} className="w-full flex items-center gap-3 px-4 py-3.5 text-left text-[14px] font-semibold text-[var(--a-brand)] active:bg-[var(--a-hover)]">
+            {installing.possible && (
+              <button type="button" onClick={installing.start} className="w-full flex items-center gap-3 px-4 py-3.5 text-left text-[14px] font-semibold text-[var(--a-brand)] active:bg-[var(--a-hover)]">
                 <Icon name="download" className="w-5 h-5" />
                 Install the staff app
               </button>
@@ -445,7 +502,11 @@ export default function Dashboard() {
           </div>
           <p className="text-center text-[11px] text-[var(--a-faint)] mt-4">© {new Date().getFullYear()} Bushaashe Garuwa · Staff app</p>
         </Sheet>
+        <PullToRefresh onRefresh={refresh} />
         <Toaster />
+        <Confirm />
+        <InstallPrompt />
+        {installing.sheet}
       </div>
     </div>
   );
