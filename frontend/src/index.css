@@ -315,7 +315,7 @@ html:lang(am) .hero-name { font-size: min(15vw, 7rem); line-height: 1.25; }
 }
 .landscape-hero[data-walking] .journey-words { visibility: hidden; }
 
-/* ── "Book Now", within reach at the bottom corner on every screen (StickyBook.tsx) ── */
+/* ── "Plan Your Visit", within reach at the bottom corner while the header has no such button (StickyBook.tsx) ── */
 .sticky-book {
   position: fixed;
   right: 14px;
@@ -335,6 +335,9 @@ html:lang(am) .hero-name { font-size: min(15vw, 7rem); line-height: 1.25; }
   .sticky-book { right: 28px; bottom: 28px; padding: 15px 26px; font-size: 15px; }
   .sticky-book:hover { background: #1B4A2D; }
 }
+/* the header carries the button from here on (in Wolaytta, from 1440px) */
+@media (min-width: 1280px) { html:not(:lang(wal)) .sticky-book { display: none; } }
+@media (min-width: 1440px) { .sticky-book { display: none; } }
 
 /* ── Wolaytta words are longer: the header's links sit closer, and its button waits for a wider screen ── */
 html:lang(wal) .site-nav a,

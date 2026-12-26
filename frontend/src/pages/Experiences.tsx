@@ -67,7 +67,7 @@ export default function Experiences() {
                       <span className="text-[#9C6B17] text-sm font-bold">{x.soonNote}</span>
                     ) : (
                       <Link to="/visit" className="btn-primary btn-sm">
-                        {t.common.reserve}
+                        {t.common.planVisit}
                       </Link>
                     )}
                   </div>
@@ -128,7 +128,7 @@ export default function Experiences() {
                 <li key={q} className="rounded-full bg-white text-[#18201B] text-sm font-semibold px-4 py-2">{q}</li>
               ))}
             </ul>
-            <Link to="/visit" className="btn-primary">{t.home.reading.cta}</Link>
+            <Link to="/visit" className="btn-primary">{t.common.planVisit}</Link>
           </div>
         </div>
       </Band>

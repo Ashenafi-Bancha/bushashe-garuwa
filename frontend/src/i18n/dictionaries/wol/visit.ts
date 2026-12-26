@@ -21,8 +21,6 @@ const page: DeepPartial<Dictionary> = {
       title: "Intte Xomoosuwaa Keerite",
     },
     booking: {
-      // EN: Book Your Experience
-      eyebrow: "Erana Koyiyoobawu Sohuwaa Oyttite",
       // EN: What Would You Like to Experience?
       title: "Ay Meezetana Koyidetii?",
       // EN: Select one or more experiences and we'll be in touch to confirm your visit.

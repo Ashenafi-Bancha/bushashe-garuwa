@@ -10,14 +10,12 @@ export const am: Dictionary = {
     back: 'ተመለስ',
     brand: 'ቡሻሼ ጋሯ',
     call: 'ይደውሉልን',
-    bookNow: 'አሁን ያስይዙ',
     planVisit: 'ጉብኝትዎን ያቅዱ',
     contactUs: 'ያግኙን',
     getInTouch: 'ያነጋግሩን',
     explore: 'ይመልከቱ',
     exploreAll: 'ሁሉንም ይመልከቱ',
     learnMore: 'ተጨማሪ ይወቁ',
-    reserve: 'ቦታ ያስይዙ',
     reserveYourPlace: 'ቦታዎን ያስይዙ',
     getDirections: 'አቅጣጫ ያግኙ',
     formError: 'መልእክትዎን መላክ አልቻልንም። እባክዎ ግንኙነትዎን አረጋግጠው እንደገና ይሞክሩ፣ ወይም ይደውሉልን።',
@@ -1086,7 +1084,6 @@ export const am: Dictionary = {
   visit: {
     hero: { eyebrow: 'ጉብኝትዎ', title: 'ጉብኝትዎን ያቅዱ' },
     booking: {
-      eyebrow: 'ተሞክሮዎን ያስይዙ',
       title: 'ምን መለማመድ ይፈልጋሉ?',
       desc: 'አንድ ወይም ከዚያ በላይ ተሞክሮዎችን ይምረጡ፤ ጉብኝትዎን ለማረጋገጥ እናገኝዎታለን።',
     },

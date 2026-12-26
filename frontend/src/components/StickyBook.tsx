@@ -3,10 +3,11 @@ import { Link } from 'react-router-dom';
 import { useI18n } from '../i18n/I18nProvider';
 
 /**
- * One small "Book Now" button that stays within reach at the bottom corner of
- * the home page, on phones and computers alike. It leads to the Plan Your Visit
- * page, where a visit is requested. It appears once the opening of the page has
- * been scrolled past and steps aside when the footer is on screen.
+ * One small "Plan Your Visit" button that stays within reach at the bottom corner
+ * of the home page on phones and tablets. Wide screens have the same button in the
+ * header at all times, so it is hidden there (index.css). It appears once the
+ * opening of the page has been scrolled past and steps aside when the footer is on
+ * screen.
  */
 export default function StickyBook() {
   const { t } = useI18n();
@@ -38,7 +39,7 @@ export default function StickyBook() {
       tabIndex={shown ? 0 : -1}
       className={`sticky-book ${shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'}`}
     >
-      {t.common.bookNow}
+      {t.common.planVisit}
     </Link>
   );
 }

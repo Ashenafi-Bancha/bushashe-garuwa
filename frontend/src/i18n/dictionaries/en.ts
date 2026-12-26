@@ -12,14 +12,12 @@ export const en = {
     back: 'Back',
     brand: 'Bushaashe Garuwa',
     call: 'Call us',
-    bookNow: 'Book Now',
     planVisit: 'Plan Your Visit',
     contactUs: 'Contact Us',
     getInTouch: 'Get in Touch',
     explore: 'Explore',
     exploreAll: 'Explore All',
     learnMore: 'Learn More',
-    reserve: 'Reserve',
     reserveYourPlace: 'Reserve Your Place',
     getDirections: 'Get Directions',
     formError: 'We could not send your message. Please check your connection and try again, or call us.',
@@ -1090,7 +1088,6 @@ export const en = {
   visit: {
     hero: { eyebrow: 'Your Visit', title: 'Plan Your Visit' },
     booking: {
-      eyebrow: 'Book Your Experience',
       title: 'What Would You Like to Experience?',
       desc: "Select one or more experiences and we'll be in touch to confirm your visit.",
     },

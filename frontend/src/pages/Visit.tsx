@@ -11,6 +11,7 @@ import { sendVisitRequest } from '../lib/api';
 import Band from '../components/Band';
 import FormSuccess from '../components/FormSuccess';
 import NumberField from '../components/NumberField';
+import { wol } from '../lib/wolaitaWords';
 
 type ExperienceType = keyof Dictionary['visit']['types'];
 
@@ -118,9 +119,25 @@ export default function Visit() {
       {/* Booking form */}
       <section className="bg-[#FAF7F0] py-12 sm:py-16 lg:py-24">
         <div className="max-w-screen-xl mx-auto px-4 sm:px-6">
+          {/* the other two reasons to come here: a place at an event, and a booking already made */}
+          <div className="grid sm:grid-cols-2 gap-4 mb-10 sm:mb-14">
+            {([
+              { to: '/events#upcoming', title: t.events.ad.heroCta, text: t.home.quick.items.events },
+              { to: '/booking', title: t.events.myBooking.title, text: t.events.myBooking.desc },
+            ]).map(({ to, title, text }) => (
+              <Link key={to} to={to} className="group flex items-center gap-4 rounded-3xl bg-white p-5 sm:p-6 elev-1 border border-transparent hover:border-[#24603B] transition-colors">
+                <span className="flex-1">
+                  <span className="block font-display text-xl sm:text-2xl font-bold text-[#18201B] leading-tight mb-1.5">{title}</span>
+                  <span className="block text-sm text-[#18201B]/65 leading-relaxed">{wol(text)}</span>
+                </span>
+                <span aria-hidden="true" className="grid place-items-center w-10 h-10 flex-none rounded-full bg-[#E9F0EA] text-[#24603B] group-hover:bg-[#24603B] group-hover:text-white transition-colors">→</span>
+              </Link>
+            ))}
+          </div>
+
           <div className="grid lg:grid-cols-2 gap-8 sm:gap-12 lg:gap-16">
             <div>
-              <span className="eyebrow mb-5">{v.booking.eyebrow}</span>
+              <span className="eyebrow mb-5">{v.hero.eyebrow}</span>
               <h2 className="font-display text-4xl font-semibold text-[#18201B] leading-tight mb-6">{v.booking.title}</h2>
               <p className="text-[#18201B]/60 font-sans text-sm leading-relaxed mb-8">{v.booking.desc}</p>
 

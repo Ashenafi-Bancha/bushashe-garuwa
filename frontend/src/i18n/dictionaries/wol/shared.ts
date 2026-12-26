@@ -25,8 +25,6 @@ const page: DeepPartial<Dictionary> = {
     brand: "Bushaashe Garuwa",
     // EN: Call us
     call: "Silkkiya Shocite",
-    // EN: Book Now
-    bookNow: "Sohuwa Oyttite",
     // EN: Plan Your Visit
     planVisit: "Xomoosanawu Keerite",
     // EN: Contact Us
@@ -39,8 +37,6 @@ const page: DeepPartial<Dictionary> = {
     exploreAll: "Ubbaakka xeella",
     // EN: Learn More
     learnMore: "Aaruwa Erite",
-    // EN: Reserve
-    reserve: "Sohuwa Oyttite",
     // EN: Reserve Your Place
     reserveYourPlace: "Niyo Sohuwa Oyqqa",
     // EN: Get Directions
