@@ -18,7 +18,7 @@ let token = '';
 
 before(async () => {
   db = await openTestDatabase();
-  const env = loadEnv({ NODE_ENV: 'test', ADMIN_EMAIL: 'owner@bushaashegaruwa.test', ADMIN_PASSWORD: 'the-owner-password', FORM_RATE_LIMIT: '50' });
+  const env = loadEnv({ NODE_ENV: 'test', ADMIN_EMAIL: 'owner@bushaashegaruwa.test', ADMIN_PASSWORD: 'the-owner-password', FORM_RATE_LIMIT: '0' });
   const app = createApp(env, db, { mailer: memoryMailer() });
   await app.prepare();
   server = app.listen(0);
@@ -42,6 +42,19 @@ async function call(auth: string, path: string, method = 'GET', body?: unknown):
   const json = (await res.json().catch(() => ({}))) as { data?: unknown };
   return { status: res.status, data: json.data };
 }
+
+describe('no limit on requests', () => {
+  it('never turns away signed-in staff, nor a form when FORM_RATE_LIMIT is 0', async () => {
+    // more than the 1,200 that were once allowed, twenty at a time
+    for (let i = 0; i < 65; i++) {
+      const answers = await Promise.all(Array.from({ length: 20 }, () => call(token, '/admin/session')));
+      assert.ok(answers.every(({ status }) => status === 200));
+    }
+    // empty forms: refused for what they lack, not for how many there are
+    for (let i = 0; i < 60; i++) assert.equal((await call('', '/contact', 'POST', {})).status, 400);
+    assert.equal((await call('', '/admin/summary')).status, 401);
+  });
+});
 
 const plusDays = (n: number) => {
   const day = new Date(`${todayInEthiopia()}T00:00:00Z`);

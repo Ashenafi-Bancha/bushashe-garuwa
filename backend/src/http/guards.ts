@@ -9,6 +9,8 @@ export type Guard = RequestHandler[];
 export type Guards = {
   /** Public form endpoints: limits how often one visitor may post */
   form: Guard;
+  /** A guest opening their own booking: limited, so booking numbers and phones cannot be guessed */
+  lookup: Guard;
   /** Staff endpoints: checks that the caller is signed in */
   admin: Guard;
   /** The staff sign-in itself: a few tries per visitor, to stop password guessing */

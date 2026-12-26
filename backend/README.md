@@ -129,7 +129,7 @@ falls back to English), plus a notice to the staff inbox:
 ## Protection
 
 - Every field is validated; invalid requests get a 400 with the fields to fix.
-- Form posts are limited per visitor (`FORM_RATE_LIMIT` per 15 minutes).
+- Form posts are limited per visitor (`FORM_RATE_LIMIT` per 15 minutes; 0 for no limit). Signed-in staff are not limited.
 - A hidden form field catches spam bots; their posts are accepted but not saved.
 - Security headers (helmet), CORS limited to `CORS_ORIGINS`, 32 KB body limit.
 

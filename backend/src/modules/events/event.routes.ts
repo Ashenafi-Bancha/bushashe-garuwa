@@ -60,19 +60,19 @@ export function eventRoutes(service: EventService, bookings: BookingService, gua
     sendData(res, await bookings.checkPayment(parseId(req.params.id), req.body));
   });
 
-  router.post('/bookings/find', ...guards.form, validateBody(FindBooking), async (req, res) => {
+  router.post('/bookings/find', ...guards.lookup, validateBody(FindBooking), async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     sendData(res, await bookings.findForGuest(req.body.reference, req.body.phone));
   });
 
-  router.post('/bookings/payment', ...guards.form, validateBody(ReportPayment), async (req, res) => {
+  router.post('/bookings/payment', ...guards.lookup, validateBody(ReportPayment), async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     sendData(res, await bookings.reportPayment(req.body));
   });
 
   router.post(
     '/bookings/receipt',
-    ...guards.form,
+    ...guards.lookup,
     express.raw({ type: Object.keys(RECEIPT_TYPES), limit: RECEIPT_MAX_BYTES + 1024 }),
     validateQuery(ReceiptQuery),
     async (req, res) => {
