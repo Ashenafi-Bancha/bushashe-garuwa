@@ -8,9 +8,11 @@ import CulturalFoodDates from '../components/CulturalFoodDates';
 import UpcomingEvents from '../components/UpcomingEvents';
 import { eventStart } from '../lib/eventTime';
 import { scrollToHash } from '../lib/motion';
+import { heroFilmSuits } from '../lib/heroVideo';
 import CardGrid from '../components/CardGrid';
 import { useSiteEvents } from '../lib/events';
 import HomeContact from '../components/HomeContact';
+import HeroFilm from '../components/HeroFilm';
 import HeroName from '../components/HeroName';
 import StickyBook from '../components/StickyBook';
 import { useNoIndex } from '../lib/noindex';
@@ -76,7 +78,11 @@ export default function Home({ landscape = false }: { /** Open with the 3D lands
   // with the landscape it is a page under review
   useNoIndex(landscape);
   // the built-in slides, or the ones staff added in the admin area (Page photos)
-  const heroSlides = heroPhotos('home', useSiteMedia(), t, lang);
+  const siteMedia = useSiteMedia();
+  const heroSlides = heroPhotos('home', siteMedia, t, lang);
+  // the film opens the page, unless staff chose slides of their own or it does not suit this visitor
+  const [filmSuits, setFilmSuits] = useState(heroFilmSuits);
+  const film = filmSuits && tier === 'none' && !siteMedia.heroes.home?.length;
   const { events: siteEvents } = useSiteEvents();
   const slideIds = heroSlides.map((slide) => slide.id).join(' ');
   const [heroIdx, setHeroIdx] = useState(0);
@@ -90,9 +96,10 @@ export default function Home({ landscape = false }: { /** Open with the 3D lands
   };
 
   useEffect(() => {
+    if (film) return;
     const timer = setTimeout(() => goTo(heroIdx + 1), SLIDE_MS);
     return () => clearTimeout(timer);
-  }, [heroIdx, slideIds]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [heroIdx, slideIds, film]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // a different set of slides starts again from its first photograph
   const [shownIds, setShownIds] = useState(slideIds);
@@ -107,6 +114,7 @@ export default function Home({ landscape = false }: { /** Open with the 3D lands
   // have every photograph ready so each slide opens without a flash
   // (after the first has had time to arrive, so they do not slow it down on a phone)
   useEffect(() => {
+    if (film) return;
     const timer = setTimeout(() => {
       heroSlides.slice(1).forEach(({ src }) => {
         const img = new Image();
@@ -119,7 +127,7 @@ export default function Home({ landscape = false }: { /** Open with the 3D lands
       });
     }, 2500);
     return () => clearTimeout(timer);
-  }, [slideIds]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [slideIds, film]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <>
@@ -130,7 +138,9 @@ export default function Home({ landscape = false }: { /** Open with the 3D lands
             deep green shade from the left; the name, the line and the buttons sit on the left.
             Phones and tablets: the photographs right under the header, whole, at
             their own shape, with the words below.
-            Each new photograph is uncovered from the right over the one before, as
+            The film (HeroFilm) plays there; where it does not suit the visitor, or staff
+            chose their own slides, the photographs follow one another instead:
+            each new photograph is uncovered from the right over the one before, as
             in a film, and keeps drawing slowly closer. The name and the words
             follow just below. Swipe on phones. */}
         {tier !== 'none' ? (
@@ -152,10 +162,12 @@ export default function Home({ landscape = false }: { /** Open with the 3D lands
             onTouchEnd={(e) => {
               const start = touchX.current; touchX.current = null;
               const end = e.changedTouches[0]?.clientX;
-              if (start === null || end === undefined || Math.abs(end - start) < 50) return;
+              if (film || start === null || end === undefined || Math.abs(end - start) < 50) return;
               goTo(heroIdx + (end < start ? 1 : -1));
             }}
           >
+            {film ? <HeroFilm onFail={() => setFilmSuits(false)} /> : (
+            <>
             {lastSlide && (
               <div key={`out-${lastSlide.id}-${slide.id}`} className="hero-slide hero-slide-out">
                 <img {...picture(lastSlide.src)} alt="" className={`relative w-full h-full object-cover ${lastSlide.pos}`} />
@@ -170,6 +182,8 @@ export default function Home({ landscape = false }: { /** Open with the 3D lands
                 className={`hero-slide-img relative w-full h-full object-cover ${slide.pos}`}
               />
             </div>
+            </>
+            )}
 
             {/* computers: the photographs melt into the page behind the words, and softly at the foot */}
             <span className="hero-shade hidden lg:block absolute inset-0 z-[3]" />
@@ -177,6 +191,7 @@ export default function Home({ landscape = false }: { /** Open with the 3D lands
 
 
             {/* the name of the place in the photograph, and the way to the next one */}
+            {!film && (
             <div className="absolute z-[4] right-3 bottom-3 sm:right-5 sm:bottom-5 lg:right-8 lg:bottom-8 flex items-center gap-2">
               {heroSlides.length > 1 && (
                 <span className="hero-count hidden lg:flex" aria-hidden="true">
@@ -199,6 +214,7 @@ export default function Home({ landscape = false }: { /** Open with the 3D lands
                 </button>
               )}
             </div>
+            )}
           </div>
 
           {/* the words: below the photographs on phones, on their upper left on computers */}

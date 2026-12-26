@@ -291,6 +291,8 @@ export const am: Dictionary = {
       sinceCentury: 'ከ18ኛው ክፍለ ዘመን በፊት ጀምሮ',
       badge: 'ወላይታ · ቅርስ · ተፈጥሮ · ባህል · ',
       next: 'ቀጣዩ ፎቶ',
+      pause: 'ፊልሙን ያቁሙ',
+      play: 'ፊልሙን ያጫውቱ',
       walk: 'በአባቶቻችን ምድር ይራመዱ',
       book: 'ማረፊያዎን ያስይዙ',
       heritage: 'ቅርሳችንን ያስሱ',

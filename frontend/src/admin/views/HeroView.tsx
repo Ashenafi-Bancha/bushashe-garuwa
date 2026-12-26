@@ -105,7 +105,7 @@ export default function HeroView() {
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 pt-4">
                 <h2 className="text-[15px] font-semibold text-[var(--a-ink)] leading-tight">{label}</h2>
                 <span className={`${TAG} ${slides || live.length ? '' : 'max-sm:!hidden'} ${live.length ? 'bg-[#24603B]/12 text-[#1B4A2D]' : 'bg-[#18201B]/8 text-[var(--a-muted)]'}`}>
-                  {live.length ? (slides ? `${live.length} of your slides` : 'Your photo') : slides ? `${builtIn.length} built-in slides` : 'Built-in photo'}
+                  {live.length ? (slides ? `${live.length} of your slides` : 'Your photo') : slides ? 'The film' : 'Built-in photo'}
                 </span>
                 <a href={path} target="_blank" rel="noreferrer" className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-[var(--a-muted)] hover:text-[var(--a-brand)]">
                   See the page
@@ -114,7 +114,7 @@ export default function HeroView() {
               </div>
 
               {slides ? (
-                // the home page turns through its photos
+                // the home page opens with a film, or turns through the staff's own photos
                 <div className="p-4">
                   <ul className="admin-strip sm:grid sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
                     {live.length > 0
@@ -153,7 +153,7 @@ export default function HeroView() {
                       Add a slide
                     </button>
                     <span className="text-[var(--a-faint)] text-xs">
-                      {live.length ? 'Remove all of your slides to go back to the built-in ones.' : 'Your first slide takes the place of the built-in ones.'}
+                      {live.length ? 'Remove all of your slides to go back to the film.' : 'The page opens with a film of these places. Your first slide takes its place.'}
                     </span>
                   </div>
                 </div>

@@ -293,6 +293,8 @@ export const en = {
       sinceCentury: 'Since before the 18th century',
       badge: 'WOLAITA · HERITAGE · NATURE · CULTURE · ',
       next: 'Next photograph',
+      pause: 'Pause the film',
+      play: 'Play the film',
       walk: 'Walk the land of our forefathers',
       book: 'Book Your Stay',
       heritage: 'Explore Our Heritage',

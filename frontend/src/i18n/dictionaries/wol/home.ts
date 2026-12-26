@@ -43,6 +43,10 @@ const page: DeepPartial<Dictionary> = {
       badge: "WOLAYTTA · BUQURAA · MERETAA · WOGAA",
       // EN: Next photograph
       next: "Kaalliyaa Misiliya",
+      // EN: Pause the film
+      pause: "",
+      // EN: Play the film
+      play: "",
       // EN: Walk the land of our forefathers
       walk: "Nu aawatu biittan hemettite",
       // EN: Book Your Stay

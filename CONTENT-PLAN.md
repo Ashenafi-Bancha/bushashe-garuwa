@@ -6,7 +6,7 @@ where a photo is missing, the page shows a woven green panel with the name of wh
 **Where to put the files**
 
 - Photos: `frontend/photos-originals/<folder>/` (the folders below), then run `pnpm photos`
-- Film: `frontend/media-originals/video/hero-loop.mp4`, then run `pnpm video`
+- Film: `frontend/media-originals/video/hero-film-wide.mp4` (and `hero-film-phone.mp4`), then run `pnpm video`
 - Send them exactly as the camera made them. No filters, no borders, no watermarks, no text on the photo.
 
 **How each photo should be taken**

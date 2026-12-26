@@ -28,3 +28,7 @@ logs/
 
 # email previews written by a local test run (MAIL_OUTBOX=1)
 backend/1/
+
+# originals of the films: only the small web copies are kept here
+frontend/media-originals/video/*
+!frontend/media-originals/video/.gitkeep
